@@ -27,7 +27,7 @@ const AircraftInput = z
   })
   .openapi('AircraftInput');
 
-const columns = {
+export const aircraftColumns = {
   id: aircraft.id,
   registration: aircraft.registration,
   type: aircraft.type,
@@ -103,7 +103,7 @@ export function aircraftRoutes(db: Database) {
   return createRouter()
     .openapi(list, async (c) => {
       const rows = await db
-        .select(columns)
+        .select(aircraftColumns)
         .from(aircraft)
         .orderBy(asc(aircraft.registration));
       return c.json(rows, 200);
@@ -113,7 +113,10 @@ export function aircraftRoutes(db: Database) {
       if (await registrationTaken(input.registration)) {
         return c.json({ error: `${input.registration} already exists` }, 409);
       }
-      const [row] = await db.insert(aircraft).values(input).returning(columns);
+      const [row] = await db
+        .insert(aircraft)
+        .values(input)
+        .returning(aircraftColumns);
       return c.json(row!, 201);
     })
     .openapi(update, async (c) => {
@@ -126,7 +129,7 @@ export function aircraftRoutes(db: Database) {
         .update(aircraft)
         .set(input)
         .where(eq(aircraft.id, id))
-        .returning(columns);
+        .returning(aircraftColumns);
       if (!row) return c.json({ error: 'Aircraft not found' }, 404);
       return c.json(row, 200);
     })
