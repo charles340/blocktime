@@ -1,10 +1,10 @@
-import { createApp } from './app';
+import { createApp, type AppDeps } from './app';
 import { openDatabase } from './db/client';
 
 /** An app on a fresh in-memory database, with a small JSON request helper. */
-export async function createTestApp() {
+export async function createTestApp(deps: Omit<AppDeps, 'db'> = {}) {
   const db = await openDatabase();
-  const app = createApp({ db });
+  const app = createApp({ db, ...deps });
 
   function send(method: string, path: string, body?: unknown) {
     return app.request(path, {

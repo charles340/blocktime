@@ -3,17 +3,21 @@ import { createRouter } from './http';
 import { aircraftRoutes } from './routes/aircraft';
 import { flightRoutes } from './routes/flights';
 import { healthRoutes } from './routes/health';
+import { totalsRoutes } from './routes/totals';
 
 export type AppDeps = {
   db: Database;
+  /** Clock used for the rolling periods. Tests pin it to a fixed instant. */
+  now?: () => Date;
 };
 
-export function createApp({ db }: AppDeps) {
+export function createApp({ db, now = () => new Date() }: AppDeps) {
   const app = createRouter();
 
   app.route('/api', healthRoutes());
   app.route('/api', aircraftRoutes(db));
   app.route('/api', flightRoutes(db));
+  app.route('/api', totalsRoutes(db, now));
 
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.onError((err, c) => {
