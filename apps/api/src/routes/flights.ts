@@ -3,7 +3,7 @@ import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { aircraft, flights, pilotFunction } from '../db/schema';
 import { createRouter, ErrorSchema, IdParam, json } from '../http';
-import { IcaoCode } from '../icao';
+import { LocationCode } from '../locations';
 import { blockMinutes, MAX_BLOCK_MINUTES } from '../logbook/block-time';
 import { aircraftColumns, AircraftSchema } from './aircraft';
 
@@ -32,8 +32,8 @@ const landings = z.number().int().min(0).max(99).default(0);
 const FlightInput = z
   .object({
     aircraftId: z.number().int().positive(),
-    departure: IcaoCode,
-    arrival: IcaoCode,
+    departure: LocationCode,
+    arrival: LocationCode,
     offBlock: z.iso
       .datetime({ offset: true })
       .openapi({ example: '2026-05-01T08:00:00Z' }),

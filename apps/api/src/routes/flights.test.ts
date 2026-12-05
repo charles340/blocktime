@@ -76,6 +76,26 @@ describe('flights', () => {
     expect(body.totalMinutes).toBe(90);
   });
 
+  test('accepts FAA identifiers and rejects malformed codes', async () => {
+    const ok = await t.send('POST', '/api/flights', {
+      ...flight,
+      departure: 's50',
+      arrival: '1G4',
+    });
+    expect(ok.status).toBe(201);
+    const body = (await ok.json()) as FlightBody & { arrival: string };
+    expect([body.departure, body.arrival]).toEqual(['S50', '1G4']);
+    await t.send('DELETE', `/api/flights/${body.id}`);
+
+    for (const departure of ['ZA', 'LDZAA', 'LD-A']) {
+      const bad = await t.send('POST', '/api/flights', {
+        ...flight,
+        departure,
+      });
+      expect(bad.status).toBe(400);
+    }
+  });
+
   test('rejects on-block before off-block', async () => {
     const res = await t.send('POST', '/api/flights', {
       ...flight,

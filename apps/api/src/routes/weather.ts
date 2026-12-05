@@ -1,6 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { createRouter, ErrorSchema, json } from '../http';
-import { IcaoCode } from '../icao';
+import { IcaoCode } from '../locations';
 import { FLIGHT_CATEGORIES } from '../weather/category';
 import type { WeatherService } from '../weather/service';
 import { UpstreamError } from '../weather/upstream';
