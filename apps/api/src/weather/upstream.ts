@@ -5,7 +5,9 @@ import { z } from 'zod';
 // has nothing for the requested station.
 const BASE_URL = 'https://aviationweather.gov/api/data';
 const USER_AGENT = 'pilot-logbook/0.1';
-const TIMEOUT_MS = 10_000;
+// Most answers arrive within a second, but the service was seen taking up to
+// 13 seconds, so the limit is generous.
+export const UPSTREAM_TIMEOUT_MS = 20_000;
 
 // Fields that are missing from an observation are left out of the JSON, and
 // some come back as either a number or a string (wind "VRB", visibility "6+").
@@ -83,7 +85,7 @@ async function first<T>(
   try {
     res = await fetcher(url, {
       headers: { 'user-agent': USER_AGENT },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   } catch (cause) {
     throw new UpstreamError('The weather service did not respond', { cause });
