@@ -5,6 +5,8 @@ import { fetchMetar, fetchTaf, type Fetcher } from './upstream';
 // nothing and keeps a page of airports from hitting the source on each render.
 const DEFAULT_TTL_MS = 2 * 60_000;
 const MAX_ENTRIES = 200;
+// How old a report may be and still be served when a refresh fails.
+const MAX_STALE_MS = 60 * 60_000;
 
 export type WeatherService = {
   /** Latest reports for a station, or null when the source has none. */
@@ -63,13 +65,27 @@ export function createWeatherService({
 
       makeRoom(time);
 
+      const fresh = load(icao);
+      // If the refresh fails, a report from the last hour is more use than an
+      // error. Its fetchedAt still says when it was read.
+      const report = hit
+        ? fresh.catch(async (err) => {
+            const previous = await hit.report;
+            const age = previous ? time - Date.parse(previous.fetchedAt) : NaN;
+            if (previous && age <= MAX_STALE_MS) return previous;
+            throw err;
+          })
+        : fresh;
+
       // The promise is cached, so requests that arrive while a lookup is in
       // flight share it.
-      const report = load(icao);
       cache.set(icao, { expires: time + ttlMs, report });
-      report.catch(() => {
-        // A failed lookup is dropped so the next request tries again.
-        if (cache.get(icao)?.report === report) cache.delete(icao);
+      fresh.catch(() => {
+        if (cache.get(icao)?.report !== report) return;
+        // Put back the old entry, already expired, so the next request tries
+        // the source again without waiting out a full cache period.
+        if (hit) cache.set(icao, hit);
+        else cache.delete(icao);
       });
       return report;
     },

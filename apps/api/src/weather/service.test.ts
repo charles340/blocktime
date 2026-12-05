@@ -69,20 +69,42 @@ describe('weather service', () => {
     const { service, upstream } = setup();
 
     upstream.fail(true);
-    expect(service.get('KBOS')).rejects.toBeInstanceOf(UpstreamError);
-    // Let the rejection handler that clears the entry run.
-    await Promise.resolve();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await expect(service.get('KBOS')).rejects.toBeInstanceOf(UpstreamError);
 
     upstream.fail(false);
     const report = await service.get('KBOS');
     expect(report?.metar?.raw).toStartWith('METAR KBOS');
   });
 
+  test('serves the previous report when a refresh fails', async () => {
+    const { service, upstream, advance } = setup();
+    const first = await service.get('KBOS');
+
+    advance(5 * 60_000);
+    upstream.fail(true);
+    const stale = await service.get('KBOS');
+    expect(stale?.fetchedAt).toBe(first!.fetchedAt);
+    expect(upstream.calls).toHaveLength(4);
+
+    // Once the source is back the very next request refreshes.
+    upstream.fail(false);
+    const fresh = await service.get('KBOS');
+    expect(fresh?.fetchedAt).toBe('2026-12-05T19:15:00.000Z');
+  });
+
+  test('will not serve a report more than an hour old', async () => {
+    const { service, upstream, advance } = setup();
+    await service.get('KBOS');
+
+    advance(61 * 60_000);
+    upstream.fail(true);
+    await expect(service.get('KBOS')).rejects.toBeInstanceOf(UpstreamError);
+  });
+
   test('rejects a response in an unexpected format', async () => {
     const service = createWeatherService({
       fetcher: async () => Response.json({ error: 'nope' }),
     });
-    expect(service.get('KBOS')).rejects.toBeInstanceOf(UpstreamError);
+    await expect(service.get('KBOS')).rejects.toBeInstanceOf(UpstreamError);
   });
 });
