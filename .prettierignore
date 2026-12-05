@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+bun.lock
+apps/api/drizzle/meta
+apps/api/openapi.json
+apps/web/src/api/schema.d.ts
