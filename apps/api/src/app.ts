@@ -1,6 +1,7 @@
 import type { Database } from './db/client';
 import { createRouter } from './http';
 import { aircraftRoutes } from './routes/aircraft';
+import { currencyRoutes } from './routes/currency';
 import { flightRoutes } from './routes/flights';
 import { healthRoutes } from './routes/health';
 import { totalsRoutes } from './routes/totals';
@@ -18,6 +19,7 @@ export function createApp({ db, now = () => new Date() }: AppDeps) {
   app.route('/api', aircraftRoutes(db));
   app.route('/api', flightRoutes(db));
   app.route('/api', totalsRoutes(db, now));
+  app.route('/api', currencyRoutes(db, now));
 
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.onError((err, c) => {
