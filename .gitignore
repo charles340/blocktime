@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+*.tsbuildinfo
+*.log
+
+# env files, keep the example
+.env*
+!.env.example
+
+# local PGlite databases
+.pglite*
+
+.DS_Store

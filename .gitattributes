@@ -1,0 +1,4 @@
+# LF everywhere so Prettier gives the same result on Windows and Linux.
+* text=auto eol=lf
+*.ttf binary
+*.png binary
