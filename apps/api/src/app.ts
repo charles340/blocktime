@@ -1,10 +1,17 @@
+import type { Database } from './db/client';
 import { createRouter } from './http';
+import { aircraftRoutes } from './routes/aircraft';
 import { healthRoutes } from './routes/health';
 
-export function createApp() {
+export type AppDeps = {
+  db: Database;
+};
+
+export function createApp({ db }: AppDeps) {
   const app = createRouter();
 
   app.route('/api', healthRoutes());
+  app.route('/api', aircraftRoutes(db));
 
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.onError((err, c) => {

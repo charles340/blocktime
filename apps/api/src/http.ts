@@ -9,6 +9,14 @@ export const ErrorSchema = z
   })
   .openapi('Error');
 
+export const IdParam = z.object({
+  id: z.coerce
+    .number()
+    .int()
+    .positive()
+    .openapi({ param: { name: 'id', in: 'path' }, example: 1 }),
+});
+
 /** Response entry for a route definition with a JSON body. */
 export function json<T extends z.ZodType>(schema: T, description: string) {
   return { content: { 'application/json': { schema } }, description };
