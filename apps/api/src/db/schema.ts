@@ -49,7 +49,13 @@ export const flights = pgTable(
     pilotFunction: pilotFunction().notNull(),
     picName: text().notNull(),
     nightMinutes: integer().notNull().default(0),
+    // Time flown under instrument flight rules, the column in an EASA logbook.
     ifrMinutes: integer().notNull().default(0),
+    // Time flown by sole reference to instruments, actual or simulated, which
+    // is what an FAA logbook records. A two-hour IFR flight in clear air has
+    // two hours of the first and none of this.
+    instrumentMinutes: integer().notNull().default(0),
+    crossCountryMinutes: integer().notNull().default(0),
     landingsDay: integer().notNull().default(0),
     landingsNight: integer().notNull().default(0),
     remarks: text().notNull().default(''),
@@ -60,7 +66,7 @@ export const flights = pgTable(
     check('flights_block_order', sql`${table.onBlock} > ${table.offBlock}`),
     check(
       'flights_time_within_total',
-      sql`${table.nightMinutes} <= ${table.totalMinutes} and ${table.ifrMinutes} <= ${table.totalMinutes}`,
+      sql`greatest(${table.nightMinutes}, ${table.ifrMinutes}, ${table.instrumentMinutes}, ${table.crossCountryMinutes}) <= ${table.totalMinutes}`,
     ),
   ],
 );

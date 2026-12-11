@@ -118,6 +118,35 @@ describe('flights', () => {
     expect(body.issues.map((issue) => issue.path)).toEqual(['nightMinutes']);
   });
 
+  test('stores IFR, instrument and cross-country time separately', async () => {
+    const res = await t.send('POST', '/api/flights', {
+      ...flight,
+      ifrMinutes: 70,
+      instrumentMinutes: 20,
+      crossCountryMinutes: 70,
+    });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as FlightBody;
+    expect(body).toMatchObject({
+      ifrMinutes: 70,
+      instrumentMinutes: 20,
+      crossCountryMinutes: 70,
+    });
+    await t.send('DELETE', `/api/flights/${body.id}`);
+
+    const tooLong = await t.send('POST', '/api/flights', {
+      ...flight,
+      instrumentMinutes: 71,
+      crossCountryMinutes: 500,
+    });
+    expect(tooLong.status).toBe(400);
+    const error = (await tooLong.json()) as ErrorBody;
+    expect(error.issues.map((issue) => issue.path)).toEqual([
+      'instrumentMinutes',
+      'crossCountryMinutes',
+    ]);
+  });
+
   test('rejects a block time over 24 hours', async () => {
     const res = await t.send('POST', '/api/flights', {
       ...flight,

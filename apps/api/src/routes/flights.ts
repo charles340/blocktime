@@ -20,6 +20,8 @@ export const FlightSchema = z
     picName: z.string(),
     nightMinutes: z.number().int(),
     ifrMinutes: z.number().int(),
+    instrumentMinutes: z.number().int(),
+    crossCountryMinutes: z.number().int(),
     landingsDay: z.number().int(),
     landingsNight: z.number().int(),
     remarks: z.string(),
@@ -27,6 +29,14 @@ export const FlightSchema = z
   .openapi('Flight');
 
 const minutes = z.number().int().min(0).default(0);
+
+/** Times that are a part of the block time and so cannot be longer than it. */
+const PARTIAL_TIMES = [
+  'nightMinutes',
+  'ifrMinutes',
+  'instrumentMinutes',
+  'crossCountryMinutes',
+] as const;
 const landings = z.number().int().min(0).max(99).default(0);
 
 const FlightInput = z
@@ -43,7 +53,14 @@ const FlightInput = z
     pilotFunction: z.enum(pilotFunction.enumValues),
     picName: z.string().trim().min(1).max(80),
     nightMinutes: minutes,
-    ifrMinutes: minutes,
+    ifrMinutes: minutes.openapi({
+      description: 'Time under instrument flight rules (EASA logbook column)',
+    }),
+    instrumentMinutes: minutes.openapi({
+      description:
+        'Time by sole reference to instruments, actual or simulated (FAA logbook column)',
+    }),
+    crossCountryMinutes: minutes,
     landingsDay: landings,
     landingsNight: landings,
     remarks: z.string().trim().max(500).default(''),
@@ -69,7 +86,7 @@ const FlightInput = z
       });
       return;
     }
-    for (const field of ['nightMinutes', 'ifrMinutes'] as const) {
+    for (const field of PARTIAL_TIMES) {
       if (flight[field] > total) {
         ctx.addIssue({
           code: 'custom',
@@ -105,6 +122,8 @@ const flightColumns = {
   picName: flights.picName,
   nightMinutes: flights.nightMinutes,
   ifrMinutes: flights.ifrMinutes,
+  instrumentMinutes: flights.instrumentMinutes,
+  crossCountryMinutes: flights.crossCountryMinutes,
   landingsDay: flights.landingsDay,
   landingsNight: flights.landingsNight,
   remarks: flights.remarks,
