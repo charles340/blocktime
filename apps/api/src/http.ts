@@ -17,6 +17,16 @@ export const IdParam = z.object({
     .openapi({ param: { name: 'id', in: 'path' }, example: 1 }),
 });
 
+/**
+ * A named schema or null. Calling `.nullable()` on a schema registered with
+ * `.openapi('Name')` makes the shared component itself nullable in the
+ * generated document and drops the null where it is used. A union keeps the
+ * null at the point of use.
+ */
+export function orNull<T extends z.ZodType>(schema: T) {
+  return z.union([schema, z.null()]);
+}
+
 /** Response entry for a route definition with a JSON body. */
 export function json<T extends z.ZodType>(schema: T, description: string) {
   return { content: { 'application/json': { schema } }, description };

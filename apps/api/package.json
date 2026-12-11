@@ -8,7 +8,8 @@
     "build": "bun build src/index.ts --target bun --outdir dist",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "openapi": "bun scripts/openapi.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

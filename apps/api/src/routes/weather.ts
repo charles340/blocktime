@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { createRouter, ErrorSchema, json } from '../http';
+import { createRouter, ErrorSchema, json, orNull } from '../http';
 import { IcaoCode } from '../locations';
 import { FLIGHT_CATEGORIES } from '../weather/category';
 import type { WeatherService } from '../weather/service';
@@ -28,7 +28,7 @@ const conditions = {
     }),
   ),
   ceilingFt: z.number().nullable(),
-  flightCategory: FlightCategory.nullable(),
+  flightCategory: orNull(FlightCategory),
 };
 
 const MetarSchema = z
@@ -71,8 +71,8 @@ const WeatherReportSchema = z
       longitude: z.number().nullable(),
       elevationM: z.number().nullable(),
     }),
-    metar: MetarSchema.nullable(),
-    taf: TafSchema.nullable(),
+    metar: orNull(MetarSchema),
+    taf: orNull(TafSchema),
     fetchedAt: z.iso.datetime(),
   })
   .openapi('WeatherReport');

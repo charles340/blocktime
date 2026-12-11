@@ -1,0 +1,1450 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Blocktime API",
+    "version": "0.1.0",
+    "description": "Pilot logbook: aircraft, flights, totals, passenger currency under EASA or FAA rules, and live METAR and TAF lookups."
+  },
+  "components": {
+    "schemas": {
+      "Aircraft": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "registration": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "sep",
+              "mep",
+              "set",
+              "tmg"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "registration",
+          "type",
+          "class"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "AircraftInput": {
+        "type": "object",
+        "properties": {
+          "registration": {
+            "type": "string",
+            "maxLength": 10,
+            "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)?$",
+            "example": "9A-DAB"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "example": "C172"
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "sep",
+              "mep",
+              "set",
+              "tmg"
+            ]
+          }
+        },
+        "required": [
+          "registration",
+          "type",
+          "class"
+        ]
+      },
+      "Flight": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "aircraft": {
+            "$ref": "#/components/schemas/Aircraft"
+          },
+          "departure": {
+            "type": "string"
+          },
+          "arrival": {
+            "type": "string"
+          },
+          "offBlock": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "onBlock": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalMinutes": {
+            "type": "integer"
+          },
+          "pilotFunction": {
+            "type": "string",
+            "enum": [
+              "pic",
+              "copilot",
+              "dual",
+              "instructor"
+            ]
+          },
+          "picName": {
+            "type": "string"
+          },
+          "nightMinutes": {
+            "type": "integer"
+          },
+          "ifrMinutes": {
+            "type": "integer"
+          },
+          "instrumentMinutes": {
+            "type": "integer"
+          },
+          "crossCountryMinutes": {
+            "type": "integer"
+          },
+          "landingsDay": {
+            "type": "integer"
+          },
+          "landingsNight": {
+            "type": "integer"
+          },
+          "remarks": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "aircraft",
+          "departure",
+          "arrival",
+          "offBlock",
+          "onBlock",
+          "totalMinutes",
+          "pilotFunction",
+          "picName",
+          "nightMinutes",
+          "ifrMinutes",
+          "instrumentMinutes",
+          "crossCountryMinutes",
+          "landingsDay",
+          "landingsNight",
+          "remarks"
+        ]
+      },
+      "FlightInput": {
+        "type": "object",
+        "properties": {
+          "aircraftId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "departure": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{3,4}$",
+            "example": "LDZA"
+          },
+          "arrival": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{3,4}$",
+            "example": "LDZA"
+          },
+          "offBlock": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-05-01T08:00:00Z"
+          },
+          "onBlock": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-05-01T09:10:00Z"
+          },
+          "pilotFunction": {
+            "type": "string",
+            "enum": [
+              "pic",
+              "copilot",
+              "dual",
+              "instructor"
+            ]
+          },
+          "picName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "nightMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "ifrMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Time under instrument flight rules (EASA logbook column)"
+          },
+          "instrumentMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Time by sole reference to instruments, actual or simulated (FAA logbook column)"
+          },
+          "crossCountryMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "landingsDay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99,
+            "default": 0
+          },
+          "landingsNight": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99,
+            "default": 0
+          },
+          "remarks": {
+            "type": "string",
+            "maxLength": 500,
+            "default": ""
+          }
+        },
+        "required": [
+          "aircraftId",
+          "departure",
+          "arrival",
+          "offBlock",
+          "onBlock",
+          "pilotFunction",
+          "picName"
+        ]
+      },
+      "Totals": {
+        "type": "object",
+        "properties": {
+          "allTime": {
+            "$ref": "#/components/schemas/PeriodTotals"
+          },
+          "last12Months": {
+            "$ref": "#/components/schemas/PeriodTotals"
+          },
+          "last90Days": {
+            "$ref": "#/components/schemas/PeriodTotals"
+          },
+          "byType": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "flights": {
+                  "type": "integer"
+                },
+                "totalMinutes": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "type",
+                "flights",
+                "totalMinutes"
+              ]
+            }
+          }
+        },
+        "required": [
+          "allTime",
+          "last12Months",
+          "last90Days",
+          "byType"
+        ]
+      },
+      "PeriodTotals": {
+        "type": "object",
+        "properties": {
+          "flights": {
+            "type": "integer"
+          },
+          "totalMinutes": {
+            "type": "integer"
+          },
+          "picMinutes": {
+            "type": "integer"
+          },
+          "copilotMinutes": {
+            "type": "integer"
+          },
+          "dualMinutes": {
+            "type": "integer"
+          },
+          "instructorMinutes": {
+            "type": "integer"
+          },
+          "nightMinutes": {
+            "type": "integer"
+          },
+          "ifrMinutes": {
+            "type": "integer"
+          },
+          "instrumentMinutes": {
+            "type": "integer"
+          },
+          "crossCountryMinutes": {
+            "type": "integer"
+          },
+          "singleEngineMinutes": {
+            "type": "integer"
+          },
+          "multiEngineMinutes": {
+            "type": "integer"
+          },
+          "landingsDay": {
+            "type": "integer"
+          },
+          "landingsNight": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "flights",
+          "totalMinutes",
+          "picMinutes",
+          "copilotMinutes",
+          "dualMinutes",
+          "instructorMinutes",
+          "nightMinutes",
+          "ifrMinutes",
+          "instrumentMinutes",
+          "crossCountryMinutes",
+          "singleEngineMinutes",
+          "multiEngineMinutes",
+          "landingsDay",
+          "landingsNight"
+        ]
+      },
+      "Currency": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "string",
+            "enum": [
+              "easa",
+              "faa"
+            ]
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "windowDays": {
+            "type": "integer"
+          },
+          "requiredLandings": {
+            "type": "integer"
+          },
+          "requiredNightLandings": {
+            "type": "integer"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "string",
+                  "enum": [
+                    "sep",
+                    "mep",
+                    "set",
+                    "tmg",
+                    "asel",
+                    "amel",
+                    "glider"
+                  ],
+                  "description": "EASA class rating (sep, mep, set, tmg) or FAA category and class (asel, amel, glider)"
+                },
+                "landings": {
+                  "type": "integer"
+                },
+                "nightLandings": {
+                  "type": "integer"
+                },
+                "day": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "boolean"
+                    },
+                    "validUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "current",
+                    "validUntil"
+                  ]
+                },
+                "night": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "boolean"
+                    },
+                    "validUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "current",
+                    "validUntil"
+                  ]
+                }
+              },
+              "required": [
+                "group",
+                "landings",
+                "nightLandings",
+                "day",
+                "night"
+              ]
+            }
+          }
+        },
+        "required": [
+          "rules",
+          "asOf",
+          "windowDays",
+          "requiredLandings",
+          "requiredNightLandings",
+          "groups"
+        ]
+      },
+      "WeatherReport": {
+        "type": "object",
+        "properties": {
+          "station": {
+            "type": "object",
+            "properties": {
+              "icao": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "latitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "longitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "elevationM": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "icao",
+              "name",
+              "latitude",
+              "longitude",
+              "elevationM"
+            ]
+          },
+          "metar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Taf"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "station",
+          "metar",
+          "taf",
+          "fetchedAt"
+        ]
+      },
+      "Metar": {
+        "type": "object",
+        "properties": {
+          "raw": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "wind": {
+            "type": "object",
+            "properties": {
+              "directionDeg": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "variable": {
+                "type": "boolean"
+              },
+              "speedKt": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gustKt": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "directionDeg",
+              "variable",
+              "speedKt",
+              "gustKt"
+            ]
+          },
+          "visibility": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "sm": {
+                "type": "number",
+                "description": "Statute miles"
+              },
+              "orMore": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "sm",
+              "orMore"
+            ]
+          },
+          "weather": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "-RA BR"
+          },
+          "clouds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cover": {
+                  "type": "string",
+                  "example": "BKN"
+                },
+                "baseFt": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "cover",
+                "baseFt"
+              ]
+            }
+          },
+          "ceilingFt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "flightCategory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlightCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "temperatureC": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "dewpointC": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "altimeterHpa": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "raw",
+          "observedAt",
+          "wind",
+          "visibility",
+          "weather",
+          "clouds",
+          "ceilingFt",
+          "flightCategory",
+          "temperatureC",
+          "dewpointC",
+          "altimeterHpa"
+        ]
+      },
+      "FlightCategory": {
+        "type": "string",
+        "enum": [
+          "VFR",
+          "MVFR",
+          "IFR",
+          "LIFR"
+        ]
+      },
+      "Taf": {
+        "type": "object",
+        "properties": {
+          "raw": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TafPeriod"
+            }
+          }
+        },
+        "required": [
+          "raw",
+          "issuedAt",
+          "validFrom",
+          "validTo",
+          "periods"
+        ]
+      },
+      "TafPeriod": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "change": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "FM",
+              "BECMG",
+              "TEMPO",
+              "PROB",
+              null
+            ]
+          },
+          "probability": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "wind": {
+            "type": "object",
+            "properties": {
+              "directionDeg": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "variable": {
+                "type": "boolean"
+              },
+              "speedKt": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gustKt": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "directionDeg",
+              "variable",
+              "speedKt",
+              "gustKt"
+            ]
+          },
+          "visibility": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "sm": {
+                "type": "number",
+                "description": "Statute miles"
+              },
+              "orMore": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "sm",
+              "orMore"
+            ]
+          },
+          "weather": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "-RA BR"
+          },
+          "clouds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cover": {
+                  "type": "string",
+                  "example": "BKN"
+                },
+                "baseFt": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "cover",
+                "baseFt"
+              ]
+            }
+          },
+          "ceilingFt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "flightCategory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlightCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "change",
+          "probability",
+          "wind",
+          "visibility",
+          "weather",
+          "clouds",
+          "ceilingFt",
+          "flightCategory"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "responses": {
+          "200": {
+            "description": "The API is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/aircraft": {
+      "get": {
+        "tags": [
+          "aircraft"
+        ],
+        "responses": {
+          "200": {
+            "description": "All aircraft, by registration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Aircraft"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "aircraft"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AircraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new aircraft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Aircraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The registration is already in use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/aircraft/{id}": {
+      "put": {
+        "tags": [
+          "aircraft"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AircraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated aircraft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Aircraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No aircraft with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The registration is already in use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "aircraft"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "description": "No aircraft with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Flights are logged on this aircraft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/flights": {
+      "get": {
+        "tags": [
+          "flights"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First UTC date to include",
+              "example": "2026-01-01"
+            },
+            "required": false,
+            "description": "First UTC date to include",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last UTC date to include",
+              "example": "2026-12-31"
+            },
+            "required": false,
+            "description": "Last UTC date to include",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": false,
+            "name": "aircraftId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flights, most recent first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Flight"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A filter failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "flights"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlightInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The logged flight",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flight"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/flights/{id}": {
+      "get": {
+        "tags": [
+          "flights"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The flight",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flight"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No flight with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "flights"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlightInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated flight",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flight"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No flight with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "flights"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "description": "No flight with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/totals": {
+      "get": {
+        "tags": [
+          "logbook"
+        ],
+        "responses": {
+          "200": {
+            "description": "Logged time and landings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Totals"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/currency": {
+      "get": {
+        "tags": [
+          "logbook"
+        ],
+        "description": "Recent experience for carrying passengers, under EASA FCL.060(b) or FAA 14 CFR 61.57(a) and (b). Dates are UTC.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "easa",
+                "faa"
+              ],
+              "default": "easa"
+            },
+            "required": false,
+            "name": "rules",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One entry for each group with logged flights",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Currency"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown ruleset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/weather/{icao}": {
+      "get": {
+        "tags": [
+          "weather"
+        ],
+        "description": "Latest METAR and TAF for a station, from aviationweather.gov. Responses are cached for two minutes.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{4}$",
+              "example": "LDZA"
+            },
+            "required": true,
+            "name": "icao",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current reports for the station",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a four-character ICAO code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The source has no reports for this station",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The weather source failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

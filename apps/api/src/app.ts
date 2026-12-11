@@ -1,5 +1,6 @@
 import type { Database } from './db/client';
 import { createRouter } from './http';
+import { openApiInfo } from './openapi';
 import { aircraftRoutes } from './routes/aircraft';
 import { currencyRoutes } from './routes/currency';
 import { flightRoutes } from './routes/flights';
@@ -29,6 +30,8 @@ export function createApp({
   app.route('/api', totalsRoutes(db, now));
   app.route('/api', currencyRoutes(db, now));
   app.route('/api', weatherRoutes(weather));
+
+  app.doc31('/api/openapi.json', openApiInfo);
 
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.onError((err, c) => {
