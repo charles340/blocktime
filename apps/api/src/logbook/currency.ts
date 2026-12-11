@@ -1,10 +1,65 @@
-// Recent experience for carrying passengers, following EASA FCL.060(b):
-// three take-offs and landings in the preceding 90 days in the same class,
-// and for night flights at least one of them at night. The night rule does
-// not apply to instrument rating holders, which this logbook does not track.
+// Recent experience needed to carry passengers. Both authorities look at the
+// preceding 90 days and count landings in the same kind of aircraft, but they
+// differ on night flying and on what "the same kind" means.
+//
+// EASA, FCL.060(b): three take-offs and landings in the same type or class.
+// At night, one of them must have been at night. That night rule does not
+// apply to instrument rating holders, which this logbook does not track.
+//
+// FAA, 14 CFR 61.57(a) and (b): three take-offs and landings in the same
+// category and class. At night, three take-offs and landings to a full stop
+// between one hour after sunset and one hour before sunrise. The logbook has
+// a single night landing count, so under FAA rules it should hold only
+// landings that meet that definition. The full-stop requirement for tailwheel
+// aircraft in 61.57(a) is not modelled.
+
+import type { Aircraft } from '../db/schema';
 
 export const WINDOW_DAYS = 90;
-export const REQUIRED_LANDINGS = 3;
+
+export const RULESETS = ['easa', 'faa'] as const;
+export type Ruleset = (typeof RULESETS)[number];
+
+type Rules = {
+  /** Landings needed inside the window to carry passengers. */
+  landings: number;
+  /** Night landings needed inside the window to carry them at night. */
+  nightLandings: number;
+};
+
+export const RULES: Record<Ruleset, Rules> = {
+  easa: { landings: 3, nightLandings: 1 },
+  faa: { landings: 3, nightLandings: 3 },
+};
+
+/** EASA class ratings, then FAA category and class. */
+export const CURRENCY_GROUPS = [
+  'sep',
+  'mep',
+  'set',
+  'tmg',
+  'asel',
+  'amel',
+  'glider',
+] as const;
+export type CurrencyGroup = (typeof CURRENCY_GROUPS)[number];
+
+// The FAA does not separate piston from turbine singles, and it certificates
+// touring motor gliders as gliders. Seaplane classes are not modelled.
+const FAA_GROUPS: Record<Aircraft['class'], CurrencyGroup> = {
+  sep: 'asel',
+  set: 'asel',
+  mep: 'amel',
+  tmg: 'glider',
+};
+
+/** The set of aircraft within which landings count towards each other. */
+export function currencyGroup(
+  ruleset: Ruleset,
+  aircraftClass: Aircraft['class'],
+): CurrencyGroup {
+  return ruleset === 'faa' ? FAA_GROUPS[aircraftClass] : aircraftClass;
+}
 
 export type LandingEntry = {
   /** UTC date of the flight, YYYY-MM-DD. */
@@ -40,7 +95,9 @@ export function addDays(date: string, days: number): string {
 export function passengerCurrency(
   entries: LandingEntry[],
   today: string,
+  ruleset: Ruleset,
 ): PassengerCurrency {
+  const rules = RULES[ruleset];
   const windowStart = addDays(today, -WINDOW_DAYS);
   const recent = entries
     .filter((entry) => entry.date >= windowStart && entry.date <= today)
@@ -48,30 +105,30 @@ export function passengerCurrency(
 
   let landings = 0;
   let nightLandings = 0;
-  let thirdLanding: string | null = null;
-  let lastNightLanding: string | null = null;
+  // Walking back from the newest flight, the dates on which each requirement
+  // is first satisfied. Currency runs 90 days from those dates.
+  let landingsMetOn: string | null = null;
+  let nightMetOn: string | null = null;
 
   for (const entry of recent) {
     landings += entry.landingsDay + entry.landingsNight;
     nightLandings += entry.landingsNight;
-    if (thirdLanding === null && landings >= REQUIRED_LANDINGS) {
-      thirdLanding = entry.date;
+    if (landingsMetOn === null && landings >= rules.landings) {
+      landingsMetOn = entry.date;
     }
-    if (lastNightLanding === null && entry.landingsNight > 0) {
-      lastNightLanding = entry.date;
+    if (nightMetOn === null && nightLandings >= rules.nightLandings) {
+      nightMetOn = entry.date;
     }
   }
 
-  const dayUntil = thirdLanding && addDays(thirdLanding, WINDOW_DAYS);
-  const nightLandingUntil =
-    lastNightLanding && addDays(lastNightLanding, WINDOW_DAYS);
-  // Night passengers need both the three landings and the night landing, so
-  // the earlier of the two dates is the limit.
+  const dayUntil = landingsMetOn && addDays(landingsMetOn, WINDOW_DAYS);
+  const nightLandingsUntil = nightMetOn && addDays(nightMetOn, WINDOW_DAYS);
+  // Night passengers need both requirements, so the earlier date is the limit.
   const nightUntil =
-    dayUntil && nightLandingUntil
-      ? dayUntil < nightLandingUntil
+    dayUntil && nightLandingsUntil
+      ? dayUntil < nightLandingsUntil
         ? dayUntil
-        : nightLandingUntil
+        : nightLandingsUntil
       : null;
 
   return {

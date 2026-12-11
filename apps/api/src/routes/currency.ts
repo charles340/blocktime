@@ -1,13 +1,17 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { asc, eq, gte } from 'drizzle-orm';
 import type { Database } from '../db/client';
-import { aircraft, aircraftClass, flights } from '../db/schema';
-import { createRouter, json } from '../http';
+import { aircraft, flights } from '../db/schema';
+import { createRouter, ErrorSchema, json } from '../http';
 import {
   addDays,
+  CURRENCY_GROUPS,
+  currencyGroup,
   passengerCurrency,
-  REQUIRED_LANDINGS,
+  RULES,
+  RULESETS,
   WINDOW_DAYS,
+  type CurrencyGroup,
   type LandingEntry,
 } from '../logbook/currency';
 
@@ -18,12 +22,17 @@ const Status = z.object({
 
 const CurrencySchema = z
   .object({
+    rules: z.enum(RULESETS),
     asOf: z.iso.date(),
     windowDays: z.number().int(),
     requiredLandings: z.number().int(),
-    classes: z.array(
+    requiredNightLandings: z.number().int(),
+    groups: z.array(
       z.object({
-        class: z.enum(aircraftClass.enumValues),
+        group: z.enum(CURRENCY_GROUPS).openapi({
+          description:
+            'EASA class rating (sep, mep, set, tmg) or FAA category and class (asel, amel, glider)',
+        }),
         landings: z.number().int(),
         nightLandings: z.number().int(),
         day: Status,
@@ -38,19 +47,26 @@ const currency = createRoute({
   path: '/currency',
   tags: ['logbook'],
   description:
-    'Passenger-carrying recent experience per aircraft class (EASA FCL.060). Dates are UTC.',
+    'Recent experience for carrying passengers, under EASA FCL.060(b) or FAA 14 CFR 61.57(a) and (b). Dates are UTC.',
+  request: {
+    query: z.object({
+      rules: z.enum(RULESETS).default('easa'),
+    }),
+  },
   responses: {
-    200: json(CurrencySchema, 'One entry for each class with logged flights'),
+    200: json(CurrencySchema, 'One entry for each group with logged flights'),
+    400: json(ErrorSchema, 'Unknown ruleset'),
   },
 });
 
 export function currencyRoutes(db: Database, now: () => Date) {
   return createRouter().openapi(currency, async (c) => {
+    const { rules } = c.req.valid('query');
     const today = now().toISOString().slice(0, 10);
     const windowStart = new Date(`${addDays(today, -WINDOW_DAYS)}T00:00:00Z`);
 
-    // Every class ever flown is listed, so a class with no recent landings
-    // still appears, marked as lapsed.
+    // Every class ever flown is listed, so one with no recent landings still
+    // appears, marked as lapsed.
     const flown = await db
       .selectDistinct({ class: aircraft.class })
       .from(flights)
@@ -68,25 +84,29 @@ export function currencyRoutes(db: Database, now: () => Date) {
       .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id))
       .where(gte(flights.offBlock, windowStart));
 
-    const byClass = new Map<string, LandingEntry[]>();
+    // A Map keeps insertion order, so groups come out in class order.
+    const byGroup = new Map<CurrencyGroup, LandingEntry[]>();
+    for (const row of flown) {
+      byGroup.set(currencyGroup(rules, row.class), []);
+    }
     for (const row of recent) {
-      const entries = byClass.get(row.class) ?? [];
-      entries.push({
+      byGroup.get(currencyGroup(rules, row.class))?.push({
         date: row.offBlock.toISOString().slice(0, 10),
         landingsDay: row.landingsDay,
         landingsNight: row.landingsNight,
       });
-      byClass.set(row.class, entries);
     }
 
     return c.json(
       {
+        rules,
         asOf: today,
         windowDays: WINDOW_DAYS,
-        requiredLandings: REQUIRED_LANDINGS,
-        classes: flown.map((row) => ({
-          class: row.class,
-          ...passengerCurrency(byClass.get(row.class) ?? [], today),
+        requiredLandings: RULES[rules].landings,
+        requiredNightLandings: RULES[rules].nightLandings,
+        groups: [...byGroup].map(([group, entries]) => ({
+          group,
+          ...passengerCurrency(entries, today, rules),
         })),
       },
       200,

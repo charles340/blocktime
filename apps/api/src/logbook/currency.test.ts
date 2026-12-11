@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { addDays, passengerCurrency } from './currency';
+import { addDays, currencyGroup, passengerCurrency } from './currency';
 
 const day = (date: string, landings = 1) => ({
   date,
@@ -20,73 +20,156 @@ describe('addDays', () => {
   });
 });
 
-describe('passengerCurrency', () => {
-  test('is not current with an empty logbook', () => {
-    expect(passengerCurrency([], '2026-06-30')).toEqual({
-      landings: 0,
-      nightLandings: 0,
-      day: { current: false, validUntil: null },
-      night: { current: false, validUntil: null },
-    });
+describe('currencyGroup', () => {
+  test('EASA keeps each class rating apart', () => {
+    expect(currencyGroup('easa', 'sep')).toBe('sep');
+    expect(currencyGroup('easa', 'set')).toBe('set');
   });
 
-  test('is not current with two landings', () => {
-    const result = passengerCurrency([day('2026-06-01', 2)], '2026-06-30');
-    expect(result.landings).toBe(2);
-    expect(result.day.current).toBe(false);
+  test('FAA groups by category and class', () => {
+    expect(currencyGroup('faa', 'sep')).toBe('asel');
+    expect(currencyGroup('faa', 'set')).toBe('asel');
+    expect(currencyGroup('faa', 'mep')).toBe('amel');
+    expect(currencyGroup('faa', 'tmg')).toBe('glider');
   });
+});
 
-  test('runs 90 days from the third most recent landing', () => {
-    const result = passengerCurrency(
-      [
-        day('2026-04-10'),
-        day('2026-05-01'),
-        day('2026-05-20'),
-        day('2026-06-15'),
-      ],
-      '2026-06-30',
-    );
-    // The three latest landings are 15 June, 20 May and 1 May.
-    expect(result.day).toEqual({ current: true, validUntil: '2026-07-30' });
-  });
+describe('passengerCurrency under either ruleset', () => {
+  test.each(['easa', 'faa'] as const)(
+    '%s: is not current with an empty logbook',
+    (ruleset) => {
+      expect(passengerCurrency([], '2026-06-30', ruleset)).toEqual({
+        landings: 0,
+        nightLandings: 0,
+        day: { current: false, validUntil: null },
+        night: { current: false, validUntil: null },
+      });
+    },
+  );
+
+  test.each(['easa', 'faa'] as const)(
+    '%s: is not current with two landings',
+    (ruleset) => {
+      const result = passengerCurrency(
+        [day('2026-06-01', 2)],
+        '2026-06-30',
+        ruleset,
+      );
+      expect(result.landings).toBe(2);
+      expect(result.day.current).toBe(false);
+    },
+  );
+
+  test.each(['easa', 'faa'] as const)(
+    '%s: runs 90 days from the third most recent landing',
+    (ruleset) => {
+      const result = passengerCurrency(
+        [
+          day('2026-04-10'),
+          day('2026-05-01'),
+          day('2026-05-20'),
+          day('2026-06-15'),
+        ],
+        '2026-06-30',
+        ruleset,
+      );
+      // The three latest landings are 15 June, 20 May and 1 May.
+      expect(result.day).toEqual({ current: true, validUntil: '2026-07-30' });
+    },
+  );
 
   test('counts several landings on one flight', () => {
-    const result = passengerCurrency([day('2026-06-01', 5)], '2026-06-30');
+    const result = passengerCurrency(
+      [day('2026-06-01', 5)],
+      '2026-06-30',
+      'easa',
+    );
     expect(result.day).toEqual({ current: true, validUntil: '2026-08-30' });
   });
 
   test('still counts a landing made exactly 90 days ago', () => {
     const entries = [day('2026-04-01', 3)];
-    expect(passengerCurrency(entries, '2026-06-30').day.current).toBe(true);
-    expect(passengerCurrency(entries, '2026-07-01').day.current).toBe(false);
+    expect(passengerCurrency(entries, '2026-06-30', 'faa').day.current).toBe(
+      true,
+    );
+    expect(passengerCurrency(entries, '2026-07-01', 'faa').day.current).toBe(
+      false,
+    );
   });
 
   test('ignores flights dated after today', () => {
-    const result = passengerCurrency([day('2026-07-15', 3)], '2026-06-30');
+    const result = passengerCurrency(
+      [day('2026-07-15', 3)],
+      '2026-06-30',
+      'easa',
+    );
     expect(result.landings).toBe(0);
   });
 
-  test('needs a night landing for night passengers', () => {
-    const result = passengerCurrency([day('2026-06-01', 3)], '2026-06-30');
-    expect(result.day.current).toBe(true);
-    expect(result.night).toEqual({ current: false, validUntil: null });
-  });
-
   test('night landings count towards the three', () => {
-    const result = passengerCurrency(
+    const entries = [day('2026-06-01', 2), night('2026-06-10')];
+    for (const ruleset of ['easa', 'faa'] as const) {
+      const result = passengerCurrency(entries, '2026-06-30', ruleset);
+      expect(result.day).toEqual({ current: true, validUntil: '2026-08-30' });
+    }
+  });
+});
+
+describe('night passengers under EASA rules', () => {
+  test('need one night landing', () => {
+    const none = passengerCurrency(
+      [day('2026-06-01', 3)],
+      '2026-06-30',
+      'easa',
+    );
+    expect(none.night).toEqual({ current: false, validUntil: null });
+
+    const one = passengerCurrency(
       [day('2026-06-01', 2), night('2026-06-10')],
       '2026-06-30',
+      'easa',
     );
-    expect(result.day).toEqual({ current: true, validUntil: '2026-08-30' });
-    expect(result.night).toEqual({ current: true, validUntil: '2026-08-30' });
+    expect(one.night).toEqual({ current: true, validUntil: '2026-08-30' });
   });
 
-  test('night currency ends with whichever requirement lapses first', () => {
+  test('currency ends with whichever requirement lapses first', () => {
     const result = passengerCurrency(
       [night('2026-04-20'), day('2026-06-01', 3)],
       '2026-06-30',
+      'easa',
     );
     expect(result.day.validUntil).toBe('2026-08-30');
     expect(result.night.validUntil).toBe('2026-07-19');
+  });
+});
+
+describe('night passengers under FAA rules', () => {
+  test('need three night landings', () => {
+    const two = passengerCurrency(
+      [day('2026-06-01', 3), night('2026-06-10', 2)],
+      '2026-06-30',
+      'faa',
+    );
+    expect(two.day.current).toBe(true);
+    expect(two.night).toEqual({ current: false, validUntil: null });
+
+    const three = passengerCurrency(
+      [day('2026-06-01', 3), night('2026-06-10', 3)],
+      '2026-06-30',
+      'faa',
+    );
+    expect(three.night).toEqual({ current: true, validUntil: '2026-09-08' });
+  });
+
+  test('currency runs from the third most recent night landing', () => {
+    const result = passengerCurrency(
+      [night('2026-04-15'), night('2026-05-10'), night('2026-06-20', 2)],
+      '2026-06-30',
+      'faa',
+    );
+    // The three latest night landings are two on 20 June and one on 10 May.
+    expect(result.night).toEqual({ current: true, validUntil: '2026-08-08' });
+    // By day, the same three landings are what counts.
+    expect(result.day.validUntil).toBe('2026-08-08');
   });
 });
