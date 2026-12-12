@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
 } from 'drizzle-orm/pg-core';
 
 // EASA class ratings: single-engine piston, multi-engine piston,
@@ -25,18 +26,54 @@ export const pilotFunction = pgEnum('pilot_function', [
   'instructor',
 ]);
 
-export const aircraft = pgTable('aircraft', {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  registration: text().notNull().unique(),
-  type: text().notNull(),
-  class: aircraftClass().notNull(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
+// A pilot. Accounts come from an OAuth provider, except the one built-in
+// user of an installation that runs without sign-in, whose provider is
+// "local".
+export const users = pgTable(
+  'users',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    provider: text().notNull(),
+    // The account id the provider gives, which stays the same when the
+    // person renames their account.
+    providerAccountId: text().notNull(),
+    name: text().notNull(),
+    avatarUrl: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('users_provider_account').on(
+      table.provider,
+      table.providerAccountId,
+    ),
+  ],
+);
+
+export const aircraft = pgTable(
+  'aircraft',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    ownerId: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    registration: text().notNull(),
+    type: text().notNull(),
+    class: aircraftClass().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // Two pilots can each have the same aircraft in their own list.
+    unique('aircraft_owner_registration').on(table.ownerId, table.registration),
+  ],
+);
 
 export const flights = pgTable(
   'flights',
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    ownerId: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     aircraftId: integer()
       .notNull()
       .references(() => aircraft.id, { onDelete: 'restrict' }),
@@ -62,7 +99,7 @@ export const flights = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index('flights_off_block_idx').on(table.offBlock),
+    index('flights_owner_off_block_idx').on(table.ownerId, table.offBlock),
     check('flights_block_order', sql`${table.onBlock} > ${table.offBlock}`),
     check(
       'flights_time_within_total',
@@ -71,5 +108,6 @@ export const flights = pgTable(
   ],
 );
 
+export type User = typeof users.$inferSelect;
 export type Aircraft = typeof aircraft.$inferSelect;
 export type Flight = typeof flights.$inferSelect;

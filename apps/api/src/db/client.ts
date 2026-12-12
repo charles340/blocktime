@@ -7,7 +7,7 @@ import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
 import * as schema from './schema';
 
-const migrationsFolder = fileURLToPath(
+export const migrationsFolder = fileURLToPath(
   new URL('../../drizzle', import.meta.url),
 );
 

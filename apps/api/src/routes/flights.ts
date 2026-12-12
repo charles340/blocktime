@@ -199,13 +199,16 @@ function dayAfter(date: string): Date {
   return next;
 }
 
-/** The WHERE clause for the list filters. Dates are whole UTC days. */
-export function flightFilter({
-  from,
-  to,
-  aircraftId,
-}: z.infer<typeof ListQuery>) {
+/**
+ * The WHERE clause for one pilot's flights and the list filters. Dates are
+ * whole UTC days.
+ */
+export function flightFilter(
+  ownerId: number,
+  { from, to, aircraftId }: z.infer<typeof ListQuery> = {},
+) {
   return and(
+    eq(flights.ownerId, ownerId),
     from ? gte(flights.offBlock, new Date(`${from}T00:00:00Z`)) : undefined,
     to ? lt(flights.offBlock, dayAfter(to)) : undefined,
     aircraftId ? eq(flights.aircraftId, aircraftId) : undefined,
@@ -219,16 +222,18 @@ export function flightRoutes(db: Database) {
       .from(flights)
       .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id));
 
-  async function findFlight(id: number) {
-    const [row] = await selectFlights().where(eq(flights.id, id)).limit(1);
+  async function findFlight(ownerId: number, id: number) {
+    const [row] = await selectFlights()
+      .where(and(eq(flights.id, id), eq(flights.ownerId, ownerId)))
+      .limit(1);
     return row;
   }
 
-  async function aircraftExists(id: number) {
+  async function aircraftExists(ownerId: number, id: number) {
     const [row] = await db
       .select({ id: aircraft.id })
       .from(aircraft)
-      .where(eq(aircraft.id, id))
+      .where(and(eq(aircraft.id, id), eq(aircraft.ownerId, ownerId)))
       .limit(1);
     return row !== undefined;
   }
@@ -247,48 +252,55 @@ export function flightRoutes(db: Database) {
   return createRouter()
     .openapi(list, async (c) => {
       const rows = await selectFlights()
-        .where(flightFilter(c.req.valid('query')))
+        .where(flightFilter(c.var.user.id, c.req.valid('query')))
         .orderBy(desc(flights.offBlock), desc(flights.id));
       return c.json(rows, 200);
     })
     .openapi(create, async (c) => {
       const input = c.req.valid('json');
-      if (!(await aircraftExists(input.aircraftId))) {
+      const ownerId = c.var.user.id;
+      if (!(await aircraftExists(ownerId, input.aircraftId))) {
         return c.json(unknownAircraft, 400);
       }
       const [inserted] = await db
         .insert(flights)
-        .values(toRow(input))
+        .values({ ...toRow(input), ownerId })
         .returning({ id: flights.id });
-      const flight = await findFlight(inserted!.id);
+      const flight = await findFlight(ownerId, inserted!.id);
       return c.json(flight!, 201);
     })
     .openapi(get, async (c) => {
-      const flight = await findFlight(c.req.valid('param').id);
+      const flight = await findFlight(c.var.user.id, c.req.valid('param').id);
       if (!flight) return c.json({ error: 'Flight not found' }, 404);
       return c.json(flight, 200);
     })
     .openapi(update, async (c) => {
       const { id } = c.req.valid('param');
       const input = c.req.valid('json');
-      if (!(await aircraftExists(input.aircraftId))) {
+      const ownerId = c.var.user.id;
+      if (!(await aircraftExists(ownerId, input.aircraftId))) {
         return c.json(unknownAircraft, 400);
       }
       const updated = await db
         .update(flights)
         .set(toRow(input))
-        .where(eq(flights.id, id))
+        .where(and(eq(flights.id, id), eq(flights.ownerId, ownerId)))
         .returning({ id: flights.id });
       if (updated.length === 0) {
         return c.json({ error: 'Flight not found' }, 404);
       }
-      const flight = await findFlight(id);
+      const flight = await findFlight(ownerId, id);
       return c.json(flight!, 200);
     })
     .openapi(remove, async (c) => {
       const deleted = await db
         .delete(flights)
-        .where(eq(flights.id, c.req.valid('param').id))
+        .where(
+          and(
+            eq(flights.id, c.req.valid('param').id),
+            eq(flights.ownerId, c.var.user.id),
+          ),
+        )
         .returning({ id: flights.id });
       if (deleted.length === 0) {
         return c.json({ error: 'Flight not found' }, 404);

@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { asc, eq, gte } from 'drizzle-orm';
+import { and, asc, eq, gte } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { aircraft, flights } from '../db/schema';
 import { createRouter, ErrorSchema, json } from '../http';
@@ -62,6 +62,7 @@ const currency = createRoute({
 export function currencyRoutes(db: Database, now: () => Date) {
   return createRouter().openapi(currency, async (c) => {
     const { rules } = c.req.valid('query');
+    const ownerId = c.var.user.id;
     const today = now().toISOString().slice(0, 10);
     const windowStart = new Date(`${addDays(today, -WINDOW_DAYS)}T00:00:00Z`);
 
@@ -71,6 +72,7 @@ export function currencyRoutes(db: Database, now: () => Date) {
       .selectDistinct({ class: aircraft.class })
       .from(flights)
       .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id))
+      .where(eq(flights.ownerId, ownerId))
       .orderBy(asc(aircraft.class));
 
     const recent = await db
@@ -82,7 +84,9 @@ export function currencyRoutes(db: Database, now: () => Date) {
       })
       .from(flights)
       .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id))
-      .where(gte(flights.offBlock, windowStart));
+      .where(
+        and(eq(flights.ownerId, ownerId), gte(flights.offBlock, windowStart)),
+      );
 
     // A Map keeps insertion order, so groups come out in class order.
     const byGroup = new Map<CurrencyGroup, LandingEntry[]>();

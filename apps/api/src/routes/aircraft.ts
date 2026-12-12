@@ -86,12 +86,17 @@ const remove = createRoute({
 });
 
 export function aircraftRoutes(db: Database) {
-  async function registrationTaken(registration: string, exceptId?: number) {
+  async function registrationTaken(
+    ownerId: number,
+    registration: string,
+    exceptId?: number,
+  ) {
     const [row] = await db
       .select({ id: aircraft.id })
       .from(aircraft)
       .where(
         and(
+          eq(aircraft.ownerId, ownerId),
           eq(aircraft.registration, registration),
           exceptId === undefined ? undefined : ne(aircraft.id, exceptId),
         ),
@@ -105,40 +110,44 @@ export function aircraftRoutes(db: Database) {
       const rows = await db
         .select(aircraftColumns)
         .from(aircraft)
+        .where(eq(aircraft.ownerId, c.var.user.id))
         .orderBy(asc(aircraft.registration));
       return c.json(rows, 200);
     })
     .openapi(create, async (c) => {
       const input = c.req.valid('json');
-      if (await registrationTaken(input.registration)) {
+      const ownerId = c.var.user.id;
+      if (await registrationTaken(ownerId, input.registration)) {
         return c.json({ error: `${input.registration} already exists` }, 409);
       }
       const [row] = await db
         .insert(aircraft)
-        .values(input)
+        .values({ ...input, ownerId })
         .returning(aircraftColumns);
       return c.json(row!, 201);
     })
     .openapi(update, async (c) => {
       const { id } = c.req.valid('param');
       const input = c.req.valid('json');
-      if (await registrationTaken(input.registration, id)) {
+      const ownerId = c.var.user.id;
+      if (await registrationTaken(ownerId, input.registration, id)) {
         return c.json({ error: `${input.registration} already exists` }, 409);
       }
       const [row] = await db
         .update(aircraft)
         .set(input)
-        .where(eq(aircraft.id, id))
+        .where(and(eq(aircraft.id, id), eq(aircraft.ownerId, ownerId)))
         .returning(aircraftColumns);
       if (!row) return c.json({ error: 'Aircraft not found' }, 404);
       return c.json(row, 200);
     })
     .openapi(remove, async (c) => {
       const { id } = c.req.valid('param');
+      const ownerId = c.var.user.id;
       const [used] = await db
         .select({ flights: count() })
         .from(flights)
-        .where(eq(flights.aircraftId, id));
+        .where(and(eq(flights.aircraftId, id), eq(flights.ownerId, ownerId)));
       if (used && used.flights > 0) {
         return c.json(
           { error: 'Aircraft has logged flights and cannot be deleted' },
@@ -147,7 +156,7 @@ export function aircraftRoutes(db: Database) {
       }
       const deleted = await db
         .delete(aircraft)
-        .where(eq(aircraft.id, id))
+        .where(and(eq(aircraft.id, id), eq(aircraft.ownerId, ownerId)))
         .returning({ id: aircraft.id });
       if (deleted.length === 0) {
         return c.json({ error: 'Aircraft not found' }, 404);

@@ -86,7 +86,9 @@ describe('aircraft', () => {
   });
 
   test('refuses to delete an aircraft that has flights', async () => {
+    // The local user is the first row in a fresh database.
     await t.db.insert(flights).values({
+      ownerId: 1,
       aircraftId: 1,
       departure: 'LDZA',
       arrival: 'LDSP',

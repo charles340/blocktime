@@ -63,7 +63,7 @@ export function exportRoutes(db: Database, now: () => Date) {
       .select(flightColumns)
       .from(flights)
       .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id))
-      .where(flightFilter(filters))
+      .where(flightFilter(c.var.user.id, filters))
       .orderBy(asc(flights.offBlock), asc(flights.id));
 
     const time = (minutes: number) => formatDuration(minutes, rules);

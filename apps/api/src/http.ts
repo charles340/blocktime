@@ -1,4 +1,8 @@
 import { OpenAPIHono, z } from '@hono/zod-openapi';
+import type { SessionUser } from './auth/user';
+
+/** What the middleware puts on the request context for the routes. */
+export type AppEnv = { Variables: { user: SessionUser } };
 
 export const ErrorSchema = z
   .object({
@@ -35,7 +39,7 @@ export function json<T extends z.ZodType>(schema: T, description: string) {
 // Sub-routers do not inherit the parent's validation hook, so every router is
 // built here to get the same 400 body for a failed schema check.
 export function createRouter() {
-  return new OpenAPIHono({
+  return new OpenAPIHono<AppEnv>({
     defaultHook: (result, c) => {
       if (result.success) return;
       return c.json(

@@ -1,3 +1,4 @@
+import { localUser } from './auth/middleware';
 import type { Database } from './db/client';
 import { createRouter } from './http';
 import { openApiInfo } from './openapi';
@@ -25,15 +26,18 @@ export function createApp({
 }: AppDeps) {
   const app = createRouter();
 
+  // Open to anyone: the health check and the API description.
   app.route('/api', healthRoutes());
+  app.doc31('/api/openapi.json', openApiInfo);
+
+  // Everything registered below this line belongs to a user.
+  app.use('/api/*', localUser(db));
   app.route('/api', aircraftRoutes(db));
   app.route('/api', flightRoutes(db));
   app.route('/api', totalsRoutes(db, now));
   app.route('/api', currencyRoutes(db, now));
   app.route('/api', exportRoutes(db, now));
   app.route('/api', weatherRoutes(weather));
-
-  app.doc31('/api/openapi.json', openApiInfo);
 
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.onError((err, c) => {

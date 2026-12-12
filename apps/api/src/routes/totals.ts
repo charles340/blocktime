@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { asc, count, eq, gte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Database } from '../db/client';
 import { aircraft, flights } from '../db/schema';
@@ -79,17 +79,23 @@ const periodColumns = {
 };
 
 export function totalsRoutes(db: Database, now: () => Date) {
-  async function period(since?: Date) {
+  async function period(ownerId: number, since?: Date) {
     const [row] = await db
       .select(periodColumns)
       .from(flights)
       .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id))
-      .where(since ? gte(flights.offBlock, since) : undefined);
+      .where(
+        and(
+          eq(flights.ownerId, ownerId),
+          since ? gte(flights.offBlock, since) : undefined,
+        ),
+      );
     return row!;
   }
 
   return createRouter().openapi(totals, async (c) => {
     const today = now();
+    const ownerId = c.var.user.id;
 
     const yearAgo = new Date(today);
     yearAgo.setUTCMonth(yearAgo.getUTCMonth() - 12);
@@ -105,14 +111,15 @@ export function totalsRoutes(db: Database, now: () => Date) {
       })
       .from(flights)
       .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id))
+      .where(eq(flights.ownerId, ownerId))
       .groupBy(aircraft.type)
       .orderBy(asc(aircraft.type));
 
     return c.json(
       {
-        allTime: await period(),
-        last12Months: await period(yearAgo),
-        last90Days: await period(ninetyDaysAgo),
+        allTime: await period(ownerId),
+        last12Months: await period(ownerId, yearAgo),
+        last90Days: await period(ownerId, ninetyDaysAgo),
         byType,
       },
       200,

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { findOrCreateLocalUser } from '../auth/user';
 import { openDatabase, type DatabaseHandle } from './client';
 import { aircraft, flights } from './schema';
 import { openTestDatabase, servePostgres } from './testing';
@@ -14,7 +15,7 @@ afterAll(async () => {
 });
 
 describe('database', () => {
-  test('migrations create both tables', async () => {
+  test('migrations create the tables', async () => {
     const { db } = handle;
     expect(await db.select().from(aircraft)).toEqual([]);
     expect(await db.select().from(flights)).toEqual([]);
@@ -22,12 +23,19 @@ describe('database', () => {
 
   test('a flight cannot end before it starts', async () => {
     const { db } = handle;
+    const owner = await findOrCreateLocalUser(db);
     const [plane] = await db
       .insert(aircraft)
-      .values({ registration: '9A-DAB', type: 'C172', class: 'sep' })
+      .values({
+        ownerId: owner.id,
+        registration: '9A-DAB',
+        type: 'C172',
+        class: 'sep',
+      })
       .returning();
 
     const insert = db.insert(flights).values({
+      ownerId: owner.id,
       aircraftId: plane!.id,
       departure: 'LDZA',
       arrival: 'LDSP',
@@ -47,9 +55,15 @@ describe('a Postgres server by URL', () => {
     const server = await servePostgres();
     try {
       const first = await openDatabase({ url: server.url });
+      const owner = await findOrCreateLocalUser(first.db);
       const [created] = await first.db
         .insert(aircraft)
-        .values({ registration: 'N123AB', type: 'PA28', class: 'sep' })
+        .values({
+          ownerId: owner.id,
+          registration: 'N123AB',
+          type: 'PA28',
+          class: 'sep',
+        })
         .returning();
       await first.close();
 
