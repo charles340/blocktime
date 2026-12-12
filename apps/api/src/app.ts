@@ -3,6 +3,7 @@ import { createRouter } from './http';
 import { openApiInfo } from './openapi';
 import { aircraftRoutes } from './routes/aircraft';
 import { currencyRoutes } from './routes/currency';
+import { exportRoutes } from './routes/export';
 import { flightRoutes } from './routes/flights';
 import { healthRoutes } from './routes/health';
 import { totalsRoutes } from './routes/totals';
@@ -29,6 +30,7 @@ export function createApp({
   app.route('/api', flightRoutes(db));
   app.route('/api', totalsRoutes(db, now));
   app.route('/api', currencyRoutes(db, now));
+  app.route('/api', exportRoutes(db, now));
   app.route('/api', weatherRoutes(weather));
 
   app.doc31('/api/openapi.json', openApiInfo);

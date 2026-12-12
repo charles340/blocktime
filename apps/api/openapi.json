@@ -1383,6 +1383,85 @@
         }
       }
     },
+    "/api/export/flights.csv": {
+      "get": {
+        "tags": [
+          "flights"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First UTC date to include",
+              "example": "2026-01-01"
+            },
+            "required": false,
+            "description": "First UTC date to include",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last UTC date to include",
+              "example": "2026-12-31"
+            },
+            "required": false,
+            "description": "Last UTC date to include",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": false,
+            "name": "aircraftId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "easa",
+                "faa"
+              ],
+              "default": "easa",
+              "description": "Times are written as h:mm for easa and as decimal hours for faa"
+            },
+            "required": false,
+            "description": "Times are written as h:mm for easa and as decimal hours for faa",
+            "name": "rules",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The flights as a CSV file, oldest first",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A filter failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/weather/{icao}": {
       "get": {
         "tags": [

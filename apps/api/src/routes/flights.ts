@@ -98,7 +98,7 @@ const FlightInput = z
   })
   .openapi('FlightInput');
 
-const ListQuery = z.object({
+export const ListQuery = z.object({
   from: z.iso.date().optional().openapi({
     description: 'First UTC date to include',
     example: '2026-01-01',
@@ -110,7 +110,7 @@ const ListQuery = z.object({
   aircraftId: z.coerce.number().int().positive().optional(),
 });
 
-const flightColumns = {
+export const flightColumns = {
   id: flights.id,
   aircraft: aircraftColumns,
   departure: flights.departure,
@@ -199,6 +199,19 @@ function dayAfter(date: string): Date {
   return next;
 }
 
+/** The WHERE clause for the list filters. Dates are whole UTC days. */
+export function flightFilter({
+  from,
+  to,
+  aircraftId,
+}: z.infer<typeof ListQuery>) {
+  return and(
+    from ? gte(flights.offBlock, new Date(`${from}T00:00:00Z`)) : undefined,
+    to ? lt(flights.offBlock, dayAfter(to)) : undefined,
+    aircraftId ? eq(flights.aircraftId, aircraftId) : undefined,
+  );
+}
+
 export function flightRoutes(db: Database) {
   const selectFlights = () =>
     db
@@ -233,17 +246,8 @@ export function flightRoutes(db: Database) {
 
   return createRouter()
     .openapi(list, async (c) => {
-      const { from, to, aircraftId } = c.req.valid('query');
       const rows = await selectFlights()
-        .where(
-          and(
-            from
-              ? gte(flights.offBlock, new Date(`${from}T00:00:00Z`))
-              : undefined,
-            to ? lt(flights.offBlock, dayAfter(to)) : undefined,
-            aircraftId ? eq(flights.aircraftId, aircraftId) : undefined,
-          ),
-        )
+        .where(flightFilter(c.req.valid('query')))
         .orderBy(desc(flights.offBlock), desc(flights.id));
       return c.json(rows, 200);
     })
