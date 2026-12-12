@@ -1,8 +1,26 @@
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { Layout } from './Layout';
+import { AircraftPage } from './pages/AircraftPage';
+import { LogbookPage } from './pages/LogbookPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { TotalsPage } from './pages/TotalsPage';
+import { WeatherPage } from './pages/WeatherPage';
+import { RulesProvider } from './RulesProvider';
+
 export function App() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">Blocktime</h1>
-      <p className="mt-2 text-slate-600">Pilot logbook.</p>
-    </main>
+    <RulesProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<LogbookPage />} />
+            <Route path="aircraft" element={<AircraftPage />} />
+            <Route path="totals" element={<TotalsPage />} />
+            <Route path="weather" element={<WeatherPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </RulesProvider>
   );
 }
