@@ -22,7 +22,7 @@ export const linkButton = 'text-sm text-sky-700 hover:underline';
 export const card = 'rounded-lg border border-slate-200 bg-white';
 
 export const tableHead =
-  'border-b border-slate-200 px-3 py-2 text-left text-xs font-medium ' +
+  'border-b border-slate-200 px-2.5 py-2 text-left text-xs font-medium ' +
   'tracking-wide text-slate-500 uppercase';
 
-export const tableCell = 'border-b border-slate-100 px-3 py-2 text-sm';
+export const tableCell = 'border-b border-slate-100 px-2.5 py-2 text-sm';
