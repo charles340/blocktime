@@ -5,6 +5,19 @@ import type { components, paths } from './schema';
 // Same origin in production; in development Vite proxies /api to the API.
 const fetchClient = createFetchClient<paths>({ baseUrl: '/' });
 
+let signedOutListener: (() => void) | undefined;
+
+/** Called when the API answers 401, which means the session has ended. */
+export function onSignedOut(listener: () => void) {
+  signedOutListener = listener;
+}
+
+fetchClient.use({
+  onResponse({ response }) {
+    if (response.status === 401) signedOutListener?.();
+  },
+});
+
 /** Typed TanStack Query hooks, e.g. `api.useQuery('get', '/api/flights')`. */
 export const api = createQueryClient(fetchClient);
 
@@ -23,3 +36,6 @@ export type Taf = Schemas['Taf'];
 export type TafPeriod = Schemas['TafPeriod'];
 export type FlightCategory = Schemas['FlightCategory'];
 export type ApiError = Schemas['Error'];
+export type Session = Schemas['Session'];
+export type User = Schemas['User'];
+export type SignInProvider = Session['providers'][number];

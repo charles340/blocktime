@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { AccountMenu } from './components/AccountMenu';
 import { RulesSwitch } from './components/RulesSwitch';
 
 const links = [
@@ -36,8 +37,9 @@ export function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-4">
             <RulesSwitch />
+            <AccountMenu />
           </div>
         </div>
       </header>
