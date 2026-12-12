@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  formatCeiling,
   formatDuration,
   formatPressure,
   formatUtcDate,
   formatUtcTime,
   formatVisibility,
+  formatWind,
   parseDuration,
 } from './format';
 
@@ -106,5 +108,44 @@ describe('UTC dates', () => {
     expect(formatUtcTime('2026-05-01T23:30:00.000Z')).toBe('23:30');
     expect(formatUtcDate('2026-05-02T00:30:00+02:00')).toBe('2026-05-01');
     expect(formatUtcTime('2026-05-02T00:30:00+02:00')).toBe('22:30');
+  });
+});
+
+describe('formatWind', () => {
+  const wind = {
+    directionDeg: 270,
+    variable: false,
+    speedKt: 12,
+    gustKt: null,
+  };
+
+  test('gives direction and speed', () => {
+    expect(formatWind(wind)).toBe('270° 12 kt');
+    expect(formatWind({ ...wind, directionDeg: 40 })).toBe('040° 12 kt');
+  });
+
+  test('adds gusts', () => {
+    expect(formatWind({ ...wind, gustKt: 25 })).toBe('270° 12 kt, gusting 25');
+  });
+
+  test('says calm when there is no wind', () => {
+    expect(formatWind({ ...wind, directionDeg: 0, speedKt: 0 })).toBe('Calm');
+  });
+
+  test('says variable for a VRB direction', () => {
+    expect(
+      formatWind({ ...wind, directionDeg: null, variable: true, speedKt: 3 }),
+    ).toBe('Variable 3 kt');
+  });
+
+  test('says so when the wind is not reported', () => {
+    expect(formatWind({ ...wind, speedKt: null })).toBe('Wind not reported');
+  });
+});
+
+describe('formatCeiling', () => {
+  test('names the height or says there is none', () => {
+    expect(formatCeiling(3500)).toBe('Ceiling 3500 ft');
+    expect(formatCeiling(null)).toBe('No ceiling');
   });
 });

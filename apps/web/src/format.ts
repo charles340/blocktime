@@ -120,3 +120,22 @@ export function formatUtcDate(iso: string) {
 export function formatUtcTime(iso: string) {
   return new Date(iso).toISOString().slice(11, 16);
 }
+
+/** Wind the way it is read out from a METAR, such as 270° 12 kt, gusting 25. */
+export function formatWind(wind: Metar['wind']) {
+  const { directionDeg, variable, speedKt, gustKt } = wind;
+  if (speedKt === null) return 'Wind not reported';
+  if (speedKt === 0) return 'Calm';
+
+  const direction =
+    variable || directionDeg === null
+      ? 'Variable'
+      : `${String(directionDeg).padStart(3, '0')}°`;
+  const gust = gustKt === null ? '' : `, gusting ${gustKt}`;
+  return `${direction} ${speedKt} kt${gust}`;
+}
+
+/** Height of the lowest broken or overcast layer, if there is one. */
+export function formatCeiling(ceilingFt: number | null) {
+  return ceilingFt === null ? 'No ceiling' : `Ceiling ${ceilingFt} ft`;
+}

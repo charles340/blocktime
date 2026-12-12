@@ -9,6 +9,7 @@ import {
 } from '../api/client';
 import { errorMessage, fieldErrors } from '../api/errors';
 import { invalidateLogbook } from '../api/invalidate';
+import { AirportWeather } from '../components/AirportWeather';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
 import { PageHeading } from '../components/PageHeading';
@@ -275,34 +276,40 @@ function FlightForm({ flight, aircraft }: FormProps) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field
-          label="Departure"
-          error={errors.departure}
-          hint="ICAO code or FAA identifier"
-        >
-          {(control) => (
-            <input
-              {...control}
-              className={`${input} uppercase`}
-              value={values.departure}
-              onChange={(e) => set('departure', e.target.value)}
-              maxLength={4}
-              autoComplete="off"
-            />
-          )}
-        </Field>
-        <Field label="Arrival" error={errors.arrival}>
-          {(control) => (
-            <input
-              {...control}
-              className={`${input} uppercase`}
-              value={values.arrival}
-              onChange={(e) => set('arrival', e.target.value)}
-              maxLength={4}
-              autoComplete="off"
-            />
-          )}
-        </Field>
+        <div>
+          <Field
+            label="Departure"
+            error={errors.departure}
+            hint="ICAO code or FAA identifier"
+          >
+            {(control) => (
+              <input
+                {...control}
+                className={`${input} uppercase`}
+                value={values.departure}
+                onChange={(e) => set('departure', e.target.value)}
+                maxLength={4}
+                autoComplete="off"
+              />
+            )}
+          </Field>
+          <AirportWeather code={values.departure} />
+        </div>
+        <div>
+          <Field label="Arrival" error={errors.arrival}>
+            {(control) => (
+              <input
+                {...control}
+                className={`${input} uppercase`}
+                value={values.arrival}
+                onChange={(e) => set('arrival', e.target.value)}
+                maxLength={4}
+                autoComplete="off"
+              />
+            )}
+          </Field>
+          <AirportWeather code={values.arrival} />
+        </div>
         <Field label="Function" error={errors.pilotFunction}>
           {(control) => (
             <select
