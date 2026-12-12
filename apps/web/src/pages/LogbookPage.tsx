@@ -1,5 +1,6 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { api, type Flight } from '../api/client';
 import { errorMessage } from '../api/errors';
 import { invalidateLogbook } from '../api/invalidate';
@@ -8,6 +9,7 @@ import { Notice } from '../components/Notice';
 import { PageHeading } from '../components/PageHeading';
 import {
   buttonDanger,
+  buttonPrimary,
   buttonSecondary,
   card,
   input,
@@ -85,7 +87,11 @@ export function LogbookPage() {
 
   return (
     <>
-      <PageHeading title="Logbook" />
+      <PageHeading title="Logbook">
+        <Link to="/flights/new" className={buttonPrimary}>
+          Log a flight
+        </Link>
+      </PageHeading>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="w-40">
@@ -268,16 +274,24 @@ export function LogbookPage() {
                           </button>
                         </span>
                       ) : (
-                        <button
-                          type="button"
-                          className={linkButton}
-                          onClick={() => {
-                            remove.reset();
-                            setConfirming(flight.id);
-                          }}
-                        >
-                          Delete
-                        </button>
+                        <span className="inline-flex gap-4">
+                          <Link
+                            to={`/flights/${flight.id}/edit`}
+                            className={linkButton}
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            className={linkButton}
+                            onClick={() => {
+                              remove.reset();
+                              setConfirming(flight.id);
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </span>
                       )}
                     </td>
                   </tr>

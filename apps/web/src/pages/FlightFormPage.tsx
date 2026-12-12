@@ -1,0 +1,468 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import {
+  api,
+  type Aircraft,
+  type Flight,
+  type FlightInput,
+} from '../api/client';
+import { errorMessage, fieldErrors } from '../api/errors';
+import { invalidateLogbook } from '../api/invalidate';
+import { Field } from '../components/Field';
+import { Notice } from '../components/Notice';
+import { PageHeading } from '../components/PageHeading';
+import { buttonPrimary, buttonSecondary, card, input } from '../components/ui';
+import {
+  formatDuration,
+  formatUtcDate,
+  formatUtcTime,
+  FUNCTION_LABELS,
+  parseDuration,
+} from '../format';
+import { useRules, type Ruleset } from '../rules';
+
+const FUNCTIONS = Object.keys(
+  FUNCTION_LABELS.easa,
+) as Flight['pilotFunction'][];
+
+const DURATION_FIELDS = [
+  'nightMinutes',
+  'ifrMinutes',
+  'instrumentMinutes',
+  'crossCountryMinutes',
+] as const;
+type DurationField = (typeof DURATION_FIELDS)[number];
+
+type Values = {
+  date: string;
+  off: string;
+  on: string;
+  aircraftId: string;
+  departure: string;
+  arrival: string;
+  pilotFunction: Flight['pilotFunction'];
+  picName: string;
+  landingsDay: string;
+  landingsNight: string;
+  remarks: string;
+} & Record<DurationField, string>;
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+function durationText(minutes: number, rules: Ruleset) {
+  return minutes === 0 ? '' : formatDuration(minutes, rules);
+}
+
+function initialValues(
+  flight: Flight | undefined,
+  aircraft: Aircraft[],
+  rules: Ruleset,
+): Values {
+  if (!flight) {
+    return {
+      date: formatUtcDate(new Date().toISOString()),
+      off: '',
+      on: '',
+      aircraftId: String(aircraft[0]?.id ?? ''),
+      departure: '',
+      arrival: '',
+      pilotFunction: 'pic',
+      picName: 'Self',
+      nightMinutes: '',
+      ifrMinutes: '',
+      instrumentMinutes: '',
+      crossCountryMinutes: '',
+      landingsDay: '1',
+      landingsNight: '0',
+      remarks: '',
+    };
+  }
+  return {
+    date: formatUtcDate(flight.offBlock),
+    off: formatUtcTime(flight.offBlock),
+    on: formatUtcTime(flight.onBlock),
+    aircraftId: String(flight.aircraft.id),
+    departure: flight.departure,
+    arrival: flight.arrival,
+    pilotFunction: flight.pilotFunction,
+    picName: flight.picName,
+    nightMinutes: durationText(flight.nightMinutes, rules),
+    ifrMinutes: durationText(flight.ifrMinutes, rules),
+    instrumentMinutes: durationText(flight.instrumentMinutes, rules),
+    crossCountryMinutes: durationText(flight.crossCountryMinutes, rules),
+    landingsDay: String(flight.landingsDay),
+    landingsNight: String(flight.landingsNight),
+    remarks: flight.remarks,
+  };
+}
+
+/**
+ * Off and on block as instants. An on-block time at or before the off-block
+ * time means the flight ran past midnight UTC.
+ */
+function blockTimes(values: Values) {
+  if (!values.date || !values.off || !values.on) return null;
+  const off = Date.parse(`${values.date}T${values.off}:00Z`);
+  let on = Date.parse(`${values.date}T${values.on}:00Z`);
+  if (Number.isNaN(off) || Number.isNaN(on)) return null;
+  if (on <= off) on += DAY;
+  return { off: new Date(off), on: new Date(on), minutes: (on - off) / MINUTE };
+}
+
+type FormProps = {
+  flight?: Flight;
+  aircraft: Aircraft[];
+};
+
+function FlightForm({ flight, aircraft }: FormProps) {
+  const { rules } = useRules();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // What the form opened with. Decimal hours round to six minutes, so an
+  // untouched duration is sent back as stored and not as the text reads.
+  const [initial] = useState(() => initialValues(flight, aircraft, rules));
+  const [values, setValues] = useState(initial);
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+
+  const options = {
+    onSuccess: async () => {
+      await invalidateLogbook(queryClient);
+      await navigate('/');
+    },
+  };
+  const create = api.useMutation('post', '/api/flights', options);
+  const update = api.useMutation('put', '/api/flights/{id}', options);
+  const active = flight ? update : create;
+
+  const serverErrors = fieldErrors(active.error);
+  const errors: Record<string, string | undefined> = {
+    ...serverErrors,
+    off: serverErrors.offBlock,
+    on: serverErrors.onBlock,
+    ...localErrors,
+  };
+  const block = blockTimes(values);
+  const example = rules === 'faa' ? '1.5' : '1:30';
+
+  function set<K extends keyof Values>(key: K, value: Values[K]) {
+    setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  function minutesFor(field: DurationField) {
+    if (flight && values[field] === initial[field]) return flight[field];
+    return parseDuration(values[field]);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const problems: Record<string, string> = {};
+    if (!values.date) problems.date = 'Pick the date of the flight';
+    if (!values.off) problems.off = 'Enter the off-block time';
+    if (!values.on) problems.on = 'Enter the on-block time';
+    if (!values.aircraftId) problems.aircraftId = 'Pick an aircraft';
+
+    const durations = {} as Record<DurationField, number>;
+    for (const field of DURATION_FIELDS) {
+      const minutes = minutesFor(field);
+      if (minutes === null) {
+        problems[field] = `Use a time such as ${example}`;
+      } else {
+        durations[field] = minutes;
+      }
+    }
+
+    setLocalErrors(problems);
+    if (Object.keys(problems).length > 0 || !block) return;
+
+    const body: FlightInput = {
+      aircraftId: Number(values.aircraftId),
+      departure: values.departure,
+      arrival: values.arrival,
+      offBlock: block.off.toISOString(),
+      onBlock: block.on.toISOString(),
+      pilotFunction: values.pilotFunction,
+      picName: values.picName,
+      ...durations,
+      landingsDay: Number(values.landingsDay || 0),
+      landingsNight: Number(values.landingsNight || 0),
+      remarks: values.remarks,
+    };
+    if (flight) {
+      update.mutate({ params: { path: { id: flight.id } }, body });
+    } else {
+      create.mutate({ body });
+    }
+  }
+
+  const duration = (field: DurationField, label: string, hint?: string) => (
+    <Field label={label} error={errors[field]} hint={hint}>
+      {(control) => (
+        <input
+          {...control}
+          className={input}
+          value={values[field]}
+          onChange={(e) => set(field, e.target.value)}
+          placeholder={example}
+          inputMode="decimal"
+          autoComplete="off"
+        />
+      )}
+    </Field>
+  );
+
+  return (
+    <form onSubmit={submit} className={`${card} space-y-6 p-5`} noValidate>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Date (UTC)" error={errors.date}>
+          {(control) => (
+            <input
+              {...control}
+              type="date"
+              className={input}
+              value={values.date}
+              onChange={(e) => set('date', e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Off block (UTC)" error={errors.off}>
+          {(control) => (
+            <input
+              {...control}
+              type="time"
+              className={input}
+              value={values.off}
+              onChange={(e) => set('off', e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label="On block (UTC)"
+          error={errors.on}
+          hint={
+            block
+              ? `Block time ${formatDuration(block.minutes, rules)}`
+              : undefined
+          }
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="time"
+              className={input}
+              value={values.on}
+              onChange={(e) => set('on', e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Aircraft" error={errors.aircraftId}>
+          {(control) => (
+            <select
+              {...control}
+              className={input}
+              value={values.aircraftId}
+              onChange={(e) => set('aircraftId', e.target.value)}
+            >
+              {aircraft.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.registration} ({item.type})
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field
+          label="Departure"
+          error={errors.departure}
+          hint="ICAO code or FAA identifier"
+        >
+          {(control) => (
+            <input
+              {...control}
+              className={`${input} uppercase`}
+              value={values.departure}
+              onChange={(e) => set('departure', e.target.value)}
+              maxLength={4}
+              autoComplete="off"
+            />
+          )}
+        </Field>
+        <Field label="Arrival" error={errors.arrival}>
+          {(control) => (
+            <input
+              {...control}
+              className={`${input} uppercase`}
+              value={values.arrival}
+              onChange={(e) => set('arrival', e.target.value)}
+              maxLength={4}
+              autoComplete="off"
+            />
+          )}
+        </Field>
+        <Field label="Function" error={errors.pilotFunction}>
+          {(control) => (
+            <select
+              {...control}
+              className={input}
+              value={values.pilotFunction}
+              onChange={(e) =>
+                set('pilotFunction', e.target.value as Flight['pilotFunction'])
+              }
+            >
+              {FUNCTIONS.map((value) => (
+                <option key={value} value={value}>
+                  {FUNCTION_LABELS[rules][value]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Name of PIC" error={errors.picName}>
+          {(control) => (
+            <input
+              {...control}
+              className={input}
+              value={values.picName}
+              onChange={(e) => set('picName', e.target.value)}
+              autoComplete="off"
+            />
+          )}
+        </Field>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {duration('nightMinutes', 'Night')}
+        {duration('ifrMinutes', 'IFR', 'Flown under IFR (EASA column)')}
+        {duration(
+          'instrumentMinutes',
+          'Instrument',
+          'By reference to instruments (FAA column)',
+        )}
+        {duration('crossCountryMinutes', 'Cross-country')}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Day landings" error={errors.landingsDay}>
+          {(control) => (
+            <input
+              {...control}
+              type="number"
+              min={0}
+              max={99}
+              className={input}
+              value={values.landingsDay}
+              onChange={(e) => set('landingsDay', e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Night landings" error={errors.landingsNight}>
+          {(control) => (
+            <input
+              {...control}
+              type="number"
+              min={0}
+              max={99}
+              className={input}
+              value={values.landingsNight}
+              onChange={(e) => set('landingsNight', e.target.value)}
+            />
+          )}
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Remarks" error={errors.remarks}>
+            {(control) => (
+              <input
+                {...control}
+                className={input}
+                value={values.remarks}
+                onChange={(e) => set('remarks', e.target.value)}
+                maxLength={500}
+              />
+            )}
+          </Field>
+        </div>
+      </div>
+
+      {active.error && Object.keys(serverErrors).length === 0 && (
+        <Notice tone="error">{errorMessage(active.error)}</Notice>
+      )}
+
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          className={buttonPrimary}
+          disabled={active.isPending}
+        >
+          {flight ? 'Save changes' : 'Log flight'}
+        </button>
+        <Link to="/" className={buttonSecondary}>
+          Cancel
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+export function FlightFormPage() {
+  const { id } = useParams();
+  const editing = id !== undefined;
+
+  const aircraft = api.useQuery('get', '/api/aircraft');
+  const flight = api.useQuery(
+    'get',
+    '/api/flights/{id}',
+    { params: { path: { id: Number(id) } } },
+    // Read once: a refetch must not replace what is being typed.
+    { enabled: editing, staleTime: Infinity, gcTime: 0 },
+  );
+
+  const title = editing ? 'Edit flight' : 'Log a flight';
+
+  if (aircraft.isError || (editing && flight.isError)) {
+    return (
+      <>
+        <PageHeading title={title} />
+        <Notice tone="error">
+          {errorMessage(aircraft.error ?? flight.error)}
+        </Notice>
+      </>
+    );
+  }
+  if (aircraft.isPending || (editing && flight.isPending)) {
+    return (
+      <>
+        <PageHeading title={title} />
+        <Notice>Loading...</Notice>
+      </>
+    );
+  }
+  if (aircraft.data.length === 0) {
+    return (
+      <>
+        <PageHeading title={title} />
+        <Notice>
+          A flight needs an aircraft.{' '}
+          <Link to="/aircraft" className="text-sky-700 underline">
+            Add one first
+          </Link>
+          .
+        </Notice>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeading title={title} />
+      <FlightForm
+        key={flight.data?.id ?? 'new'}
+        flight={editing ? flight.data : undefined}
+        aircraft={aircraft.data}
+      />
+    </>
+  );
+}
