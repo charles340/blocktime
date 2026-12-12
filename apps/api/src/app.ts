@@ -1,7 +1,10 @@
-import { localUser } from './auth/middleware';
+import type { AuthConfig } from './auth/config';
+import { requireUser, sameOrigin } from './auth/middleware';
 import type { Database } from './db/client';
 import { createRouter } from './http';
 import { openApiInfo } from './openapi';
+import type { Fetcher } from './outbound';
+import { authRoutes } from './routes/auth';
 import { aircraftRoutes } from './routes/aircraft';
 import { currencyRoutes } from './routes/currency';
 import { exportRoutes } from './routes/export';
@@ -17,12 +20,18 @@ export type AppDeps = {
   now?: () => Date;
   /** Defaults to the live aviationweather.gov client. */
   weather?: WeatherService;
+  /** Defaults to no sign-in, with every request as the local user. */
+  auth?: AuthConfig;
+  /** Used to reach the sign-in providers. Tests pass a stand-in. */
+  fetcher?: Fetcher;
 };
 
 export function createApp({
   db,
   now = () => new Date(),
   weather = createWeatherService(),
+  auth = { mode: 'local' },
+  fetcher = fetch,
 }: AppDeps) {
   const app = createRouter();
 
@@ -30,8 +39,11 @@ export function createApp({
   app.route('/api', healthRoutes());
   app.doc31('/api/openapi.json', openApiInfo);
 
-  // Everything registered below this line belongs to a user.
-  app.use('/api/*', localUser(db));
+  if (auth.mode === 'oauth') app.use('/api/*', sameOrigin(auth.origin));
+  app.route('/api', authRoutes({ auth, db, now, fetcher }));
+
+  // Everything registered below this line needs a signed-in user.
+  app.use('/api/*', requireUser({ auth, db, now }));
   app.route('/api', aircraftRoutes(db));
   app.route('/api', flightRoutes(db));
   app.route('/api', totalsRoutes(db, now));

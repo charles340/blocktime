@@ -22,6 +22,13 @@
       "when": 1797061131928,
       "tag": "0002_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797061367616,
+      "tag": "0003_sessions",
+      "breakpoints": true
     }
   ]
 }

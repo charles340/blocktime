@@ -49,6 +49,21 @@ export const users = pgTable(
   ],
 );
 
+export const sessions = pgTable(
+  'sessions',
+  {
+    // SHA-256 of the token in the cookie. The token itself is not stored,
+    // so a copy of this table cannot be used to sign in.
+    tokenHash: text().primaryKey(),
+    userId: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('sessions_expires_at_idx').on(table.expiresAt)],
+);
+
 export const aircraft = pgTable(
   'aircraft',
   {
