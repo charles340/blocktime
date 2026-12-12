@@ -504,6 +504,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/flights.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    /** @description First UTC date to include */
+                    from?: string;
+                    /** @description Last UTC date to include */
+                    to?: string;
+                    aircraftId?: number;
+                    /** @description Times are written as h:mm for easa and as decimal hours for faa */
+                    rules?: "easa" | "faa";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The flights as a CSV file, oldest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                /** @description A filter failed validation */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/weather/{icao}": {
         parameters: {
             query?: never;

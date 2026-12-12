@@ -38,6 +38,15 @@ const INSTRUMENT_COLUMN = {
 const numeric = `${tableCell} text-right tabular-nums`;
 const numericHead = `${tableHead} text-right`;
 
+/** Address of the CSV download for what the table is showing. */
+function exportUrl(filters: Filters, rules: Ruleset) {
+  const query = new URLSearchParams({ rules });
+  for (const [name, value] of Object.entries(filters)) {
+    if (value) query.set(name, value);
+  }
+  return `/api/export/flights.csv?${query}`;
+}
+
 /** A part of the flight time, left blank when there was none. */
 function partial(minutes: number, rules: Ruleset) {
   return minutes === 0 ? '' : formatDuration(minutes, rules);
@@ -88,9 +97,18 @@ export function LogbookPage() {
   return (
     <>
       <PageHeading title="Logbook">
-        <Link to="/flights/new" className={buttonPrimary}>
-          Log a flight
-        </Link>
+        <div className="flex gap-2">
+          <a
+            href={exportUrl(filters, rules)}
+            download
+            className={buttonSecondary}
+          >
+            Export CSV
+          </a>
+          <Link to="/flights/new" className={buttonPrimary}>
+            Log a flight
+          </Link>
+        </div>
       </PageHeading>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
