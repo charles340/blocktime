@@ -3,7 +3,9 @@ import { openDatabase } from './db/client';
 import { env } from './env';
 import { UPSTREAM_TIMEOUT_MS } from './weather/upstream';
 
-const db = await openDatabase(env.PGLITE_DIR);
+const { db } = await openDatabase(
+  env.DATABASE_URL ? { url: env.DATABASE_URL } : { dataDir: env.PGLITE_DIR },
+);
 const app = createApp({ db });
 
 // Bun serves a default export of this shape and prints the URL itself.

@@ -1,9 +1,9 @@
 import { createApp, type AppDeps } from './app';
-import { openDatabase } from './db/client';
+import { openTestDatabase } from './db/testing';
 
-/** An app on a fresh in-memory database, with a small JSON request helper. */
+/** An app on a fresh database, with a small JSON request helper. */
 export async function createTestApp(deps: Omit<AppDeps, 'db'> = {}) {
-  const db = await openDatabase();
+  const { db, close } = await openTestDatabase();
   const app = createApp({ db, ...deps });
 
   function send(method: string, path: string, body?: unknown) {
@@ -14,7 +14,7 @@ export async function createTestApp(deps: Omit<AppDeps, 'db'> = {}) {
     });
   }
 
-  return { app, db, send, close: () => db.$client.close() };
+  return { app, db, send, close };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
