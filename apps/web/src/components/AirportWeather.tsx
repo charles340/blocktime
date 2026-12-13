@@ -54,7 +54,7 @@ export function AirportWeather({ code }: { code: string }) {
           .filter(Boolean)
           .join(', ')}
       </span>
-      <span className="text-slate-400">
+      <span className="text-slate-500">
         at {formatUtcTime(metar.observedAt)} UTC
       </span>
     </p>
