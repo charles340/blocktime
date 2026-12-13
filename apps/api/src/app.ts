@@ -1,3 +1,4 @@
+import { createAirportService, type AirportService } from './airports';
 import type { AuthConfig } from './auth/config';
 import { requireUser, sameOrigin } from './auth/middleware';
 import type { Context } from 'hono';
@@ -15,6 +16,7 @@ import { currencyRoutes } from './routes/currency';
 import { exportRoutes } from './routes/export';
 import { flightRoutes } from './routes/flights';
 import { healthRoutes } from './routes/health';
+import { nightRoutes } from './routes/night';
 import { importRoutes, MAX_IMPORT_BYTES } from './routes/import';
 import { totalsRoutes } from './routes/totals';
 import { weatherRoutes } from './routes/weather';
@@ -29,6 +31,8 @@ export type AppDeps = {
   now?: () => Date;
   /** Defaults to the live aviationweather.gov client. */
   weather?: WeatherService;
+  /** Airport positions, also from aviationweather.gov by default. */
+  airports?: AirportService;
   /** Defaults to no sign-in, with every request as the local user. */
   auth?: AuthConfig;
   /** Used to reach the sign-in providers. Tests pass a stand-in. */
@@ -43,6 +47,7 @@ export function createApp({
   db,
   now = () => new Date(),
   weather = createWeatherService(),
+  airports = createAirportService(),
   auth = { mode: 'local' },
   fetcher = fetch,
   webDist,
@@ -100,6 +105,7 @@ export function createApp({
   app.route('/api', exportRoutes(db, now));
   app.route('/api', importRoutes(db));
   app.route('/api', weatherRoutes(weather));
+  app.route('/api', nightRoutes(airports));
   app.route('/api', accountRoutes({ auth, db }));
 
   app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));

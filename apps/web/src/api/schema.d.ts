@@ -784,6 +784,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/night": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Night time for a flight, worked out from the sun along the great circle between the airports. Night is from the end of evening civil twilight to the start of morning civil twilight. */
+        get: {
+            parameters: {
+                query: {
+                    departure: string;
+                    arrival: string;
+                    offBlock: string;
+                    onBlock: string;
+                    /** @description Decides what counts as a night landing: any landing at night for easa, one at least an hour after sunset and before sunrise for faa */
+                    rules?: "easa" | "faa";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Night time and the landing */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Night"];
+                    };
+                };
+                /** @description A field failed validation */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The position of an airport is not known */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The airport data source failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account": {
         parameters: {
             query?: never;
@@ -1062,6 +1132,11 @@ export interface components {
             }[];
             ceilingFt: number | null;
             flightCategory: components["schemas"]["FlightCategory"] | null;
+        };
+        Night: {
+            nightMinutes: number;
+            /** @description Whether a landing at on-block time counts as at night */
+            landingAtNight: boolean;
         };
     };
     responses: never;

@@ -965,6 +965,22 @@
           "ceilingFt",
           "flightCategory"
         ]
+      },
+      "Night": {
+        "type": "object",
+        "properties": {
+          "nightMinutes": {
+            "type": "integer"
+          },
+          "landingAtNight": {
+            "type": "boolean",
+            "description": "Whether a landing at on-block time counts as at night"
+          }
+        },
+        "required": [
+          "nightMinutes",
+          "landingAtNight"
+        ]
       }
     },
     "parameters": {}
@@ -1710,6 +1726,113 @@
           },
           "502": {
             "description": "The weather source failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/night": {
+      "get": {
+        "tags": [
+          "flights"
+        ],
+        "description": "Night time for a flight, worked out from the sun along the great circle between the airports. Night is from the end of evening civil twilight to the start of morning civil twilight.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{3,4}$",
+              "example": "LDZA"
+            },
+            "required": true,
+            "name": "departure",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{3,4}$",
+              "example": "LDZA"
+            },
+            "required": true,
+            "name": "arrival",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2026-12-01T15:30:00Z"
+            },
+            "required": true,
+            "name": "offBlock",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2026-12-01T16:40:00Z"
+            },
+            "required": true,
+            "name": "onBlock",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "easa",
+                "faa"
+              ],
+              "default": "easa",
+              "description": "Decides what counts as a night landing: any landing at night for easa, one at least an hour after sunset and before sunrise for faa"
+            },
+            "required": false,
+            "description": "Decides what counts as a night landing: any landing at night for easa, one at least an hour after sunset and before sunrise for faa",
+            "name": "rules",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Night time and the landing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Night"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The position of an airport is not known",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The airport data source failed",
             "content": {
               "application/json": {
                 "schema": {
