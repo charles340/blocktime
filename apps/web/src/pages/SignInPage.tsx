@@ -1,6 +1,7 @@
 import type { SignInProvider } from '../api/client';
 import { Notice } from '../components/Notice';
 import { buttonSecondary, card } from '../components/ui';
+import { usePageTitle } from '../pageTitle';
 
 const PROVIDER_NAMES: Record<SignInProvider, string> = {
   github: 'GitHub',
@@ -8,6 +9,9 @@ const PROVIDER_NAMES: Record<SignInProvider, string> = {
 };
 
 export function SignInPage({ providers }: { providers: SignInProvider[] }) {
+  // Also when a session runs out on another page, which left its own title.
+  usePageTitle('Sign in');
+
   // The API sends the browser back here with this flag when a sign-in was
   // cancelled or refused.
   const failed =
