@@ -24,7 +24,8 @@ PGlite files.
 
 The EASA/FAA switch in the header changes how times are written (`1:30` or
 `1.5`), the column names, and the units in weather reports (hPa or inHg,
-metres or statute miles). The data is the same under both.
+metres or statute miles). The data is the same under both. The pages follow
+the light or dark setting of the device.
 
 ## What it does not do
 

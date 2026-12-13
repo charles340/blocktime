@@ -1,6 +1,12 @@
 @import 'tailwindcss';
 
 /*
+ * dark: utilities apply on screens only. Paper is white whatever the device
+ * setting, and browsers leave backgrounds out when printing.
+ */
+@custom-variant dark (@media screen and (prefers-color-scheme: dark));
+
+/*
  * Colours by what they are for, so a page never names a shade directly.
  * Each one makes utilities such as bg-surface, text-ink-muted and
  * border-line.
@@ -31,6 +37,52 @@
   --color-danger-ink: var(--color-red-800);
   --color-danger-line: var(--color-red-200);
   --color-danger-surface: var(--color-red-50);
+}
+
+:root {
+  /* Native controls such as date pickers and scroll bars follow along. */
+  color-scheme: light dark;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+}
+
+/*
+ * Follows the device setting. Dark pages keep the eyes adapted in a cockpit
+ * at night. Text colours stay at 4.5:1 or more against surface. Printing
+ * keeps the light colours, for the same reason as the dark variant above.
+ */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: var(--color-slate-950);
+    --color-surface: var(--color-slate-900);
+    --color-subtle: var(--color-slate-800);
+
+    --color-ink: var(--color-slate-100);
+    --color-ink-soft: var(--color-slate-200);
+    --color-ink-muted: var(--color-slate-300);
+    --color-ink-faint: var(--color-slate-400);
+
+    --color-line-soft: var(--color-slate-800);
+    --color-line: var(--color-slate-800);
+    --color-line-strong: var(--color-slate-700);
+
+    --color-primary: var(--color-slate-100);
+    --color-primary-hover: var(--color-slate-300);
+    --color-on-primary: var(--color-slate-900);
+
+    --color-link: var(--color-sky-400);
+    --color-focus: var(--color-sky-500);
+
+    --color-ok: var(--color-green-400);
+    --color-danger: var(--color-red-400);
+    --color-danger-ink: var(--color-red-200);
+    --color-danger-line: var(--color-red-900);
+    --color-danger-surface: var(--color-red-950);
+  }
 }
 
 body {
