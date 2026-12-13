@@ -174,6 +174,8 @@ Things a host will want to know:
 - Without `DATABASE_URL`, the image keeps PGlite files in `/data`. Mount a
   volume there, and run only one instance.
 - Weather reports are cached in memory for two minutes, per instance.
+- Each pilot can make 60 weather and night time lookups a minute. They are
+  counted in memory, so with several instances the limit applies to each.
 
 ## Layout
 

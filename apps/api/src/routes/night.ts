@@ -56,6 +56,7 @@ const night = createRoute({
     200: json(NightSchema, 'Night time and the landing'),
     400: json(ErrorSchema, 'A field failed validation'),
     404: json(ErrorSchema, 'The position of an airport is not known'),
+    429: json(ErrorSchema, 'Too many lookups by this pilot in the last minute'),
     502: json(ErrorSchema, 'The airport data source failed'),
   },
 });

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { OUTBOUND_PER_MINUTE } from '../app';
 import { createTestApp, type TestApp } from '../testing';
 import { createWeatherService } from '../weather/service';
 import { fakeUpstream } from '../weather/testing';
@@ -57,4 +58,28 @@ describe('weather', () => {
       error: 'The weather service answered 503',
     });
   });
+});
+
+test('each pilot gets a limited number of lookups a minute', async () => {
+  const own = await createTestApp({
+    weather: createWeatherService({ fetcher: upstream.fetcher }),
+  });
+  try {
+    for (let i = 0; i < OUTBOUND_PER_MINUTE; i++) {
+      expect((await own.send('GET', '/api/weather/lemd')).status).toBe(200);
+    }
+    const refused = await own.send('GET', '/api/weather/lemd');
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
+    // Night time goes out to the same service and shares the allowance.
+    const night = await own.send(
+      'GET',
+      '/api/night?departure=LDZA&arrival=LDSP&offBlock=2026-12-12T15:30:00Z&onBlock=2026-12-12T16:40:00Z&rules=easa',
+    );
+    expect(night.status).toBe(429);
+    // Other routes are not limited.
+    expect((await own.send('GET', '/api/aircraft')).status).toBe(200);
+  } finally {
+    await own.close();
+  }
 });

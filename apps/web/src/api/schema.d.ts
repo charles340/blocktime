@@ -769,6 +769,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Too many lookups by this pilot in the last minute */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description The weather source failed */
                 502: {
                     headers: {
@@ -832,6 +841,15 @@ export interface paths {
                 };
                 /** @description The position of an airport is not known */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too many lookups by this pilot in the last minute */
+                429: {
                     headers: {
                         [name: string]: unknown;
                     };

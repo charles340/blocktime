@@ -95,6 +95,7 @@ const weather = createRoute({
     200: json(WeatherReportSchema, 'Current reports for the station'),
     400: json(ErrorSchema, 'Not a four-character ICAO code'),
     404: json(ErrorSchema, 'The source has no reports for this station'),
+    429: json(ErrorSchema, 'Too many lookups by this pilot in the last minute'),
     502: json(ErrorSchema, 'The weather source failed'),
   },
 });

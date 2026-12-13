@@ -7,6 +7,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { Database } from './db/client';
 import { createRouter } from './http';
 import { requestLog } from './logging';
+import { rateLimit } from './rate-limit';
 import { openApiInfo } from './openapi';
 import type { Fetcher } from './outbound';
 import { accountRoutes } from './routes/account';
@@ -24,6 +25,10 @@ import { createWeatherService, type WeatherService } from './weather/service';
 import { serveWebApp } from './web';
 
 export const MAX_BODY_BYTES = 64 * 1024;
+// Weather and night time can go out to aviationweather.gov, a shared public
+// service, so each pilot gets this many of them a minute. The pages ask for
+// far fewer.
+export const OUTBOUND_PER_MINUTE = 60;
 
 export type AppDeps = {
   db: Database;
@@ -104,6 +109,13 @@ export function createApp({
   app.route('/api', currencyRoutes(db, now));
   app.route('/api', exportRoutes(db, now));
   app.route('/api', importRoutes(db));
+  const outbound = rateLimit({
+    limit: OUTBOUND_PER_MINUTE,
+    windowMs: 60_000,
+    key: (c) => String(c.var.user.id),
+  });
+  app.use('/api/weather/*', outbound);
+  app.use('/api/night', outbound);
   app.route('/api', weatherRoutes(weather));
   app.route('/api', nightRoutes(airports));
   app.route('/api', accountRoutes({ auth, db }));

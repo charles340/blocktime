@@ -1847,6 +1847,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many lookups by this pilot in the last minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "502": {
             "description": "The weather source failed",
             "content": {
@@ -1946,6 +1956,16 @@
           },
           "404": {
             "description": "The position of an airport is not known",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many lookups by this pilot in the last minute",
             "content": {
               "application/json": {
                 "schema": {
