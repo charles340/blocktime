@@ -21,6 +21,8 @@ const PeriodTotals = z
     multiEngineMinutes: z.number().int(),
     landingsDay: z.number().int(),
     landingsNight: z.number().int(),
+    approaches: z.number().int(),
+    holds: z.number().int(),
   })
   .openapi('PeriodTotals');
 
@@ -79,6 +81,8 @@ const periodColumns = {
   multiEngineMinutes: total(block, sql`${aircraft.class} = 'mep'`),
   landingsDay: total(flights.landingsDay),
   landingsNight: total(flights.landingsNight),
+  approaches: total(flights.approaches),
+  holds: total(flights.holds),
 };
 
 export function totalsRoutes(db: Database, now: () => Date) {

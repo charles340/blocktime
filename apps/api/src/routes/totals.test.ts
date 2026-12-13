@@ -18,6 +18,8 @@ const empty = {
   multiEngineMinutes: 0,
   landingsDay: 0,
   landingsNight: 0,
+  approaches: 0,
+  holds: 0,
 };
 
 type Period = typeof empty;
@@ -101,6 +103,8 @@ describe('totals', () => {
         instrumentMinutes: 30,
         crossCountryMinutes: 90,
         landingsNight: 2,
+        approaches: 2,
+        holds: 1,
       },
       {
         ...base,
@@ -133,6 +137,8 @@ describe('totals', () => {
       multiEngineMinutes: 135,
       landingsDay: 6,
       landingsNight: 2,
+      approaches: 2,
+      holds: 1,
     });
     expect(totals.last12Months).toMatchObject({
       flights: 3,

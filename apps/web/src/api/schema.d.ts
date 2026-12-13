@@ -1034,6 +1034,8 @@ export interface components {
             multiEngineMinutes: number;
             landingsDay: number;
             landingsNight: number;
+            approaches: number;
+            holds: number;
         };
         Currency: {
             /** @enum {string} */

@@ -459,6 +459,12 @@
           },
           "landingsNight": {
             "type": "integer"
+          },
+          "approaches": {
+            "type": "integer"
+          },
+          "holds": {
+            "type": "integer"
           }
         },
         "required": [
@@ -475,7 +481,9 @@
           "singleEngineMinutes",
           "multiEngineMinutes",
           "landingsDay",
-          "landingsNight"
+          "landingsNight",
+          "approaches",
+          "holds"
         ]
       },
       "Currency": {
