@@ -15,6 +15,7 @@ import { Notice } from '../components/Notice';
 import { PageHeading } from '../components/PageHeading';
 import { buttonPrimary, buttonSecondary, card, input } from '../components/ui';
 import {
+  fitToBlock,
   formatDuration,
   formatUtcDate,
   formatUtcTime,
@@ -170,7 +171,7 @@ function FlightForm({ flight, aircraft }: FormProps) {
       if (minutes === null) {
         problems[field] = `Use a time such as ${example}`;
       } else {
-        durations[field] = minutes;
+        durations[field] = block ? fitToBlock(minutes, block.minutes) : minutes;
       }
     }
 

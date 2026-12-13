@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  fitToBlock,
   formatCeiling,
   formatDuration,
   formatPressure,
@@ -147,5 +148,21 @@ describe('formatCeiling', () => {
   test('names the height or says there is none', () => {
     expect(formatCeiling(3500)).toBe('Ceiling 3500 ft');
     expect(formatCeiling(null)).toBe('No ceiling');
+  });
+});
+
+describe('fitToBlock', () => {
+  test('cuts a time in tenths back to the block time it rounds above', () => {
+    // A 70 minute flight shows as 1.2 hours, and 1.2 hours is 72 minutes.
+    expect(fitToBlock(parseDuration('1.2')!, 70)).toBe(70);
+  });
+
+  test('leaves times within the block time alone', () => {
+    expect(fitToBlock(30, 70)).toBe(30);
+    expect(fitToBlock(70, 70)).toBe(70);
+  });
+
+  test('leaves a time well over the block time for the server to refuse', () => {
+    expect(fitToBlock(90, 70)).toBe(90);
   });
 });

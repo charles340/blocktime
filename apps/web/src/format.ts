@@ -40,6 +40,21 @@ export function parseDuration(text: string) {
   return null;
 }
 
+// Tenths of an hour are six minutes apart, so a time written in tenths can
+// be up to three minutes longer than the minutes it stands for.
+const TENTH_SLACK_MINUTES = 3;
+
+/**
+ * A part of a flight, such as night time, held to the block time. Entered
+ * in tenths, the whole of a 70 minute flight reads 1.2 hours, which is 72
+ * minutes; that becomes 70. Anything further over is left for the server
+ * to refuse.
+ */
+export function fitToBlock(minutes: number, blockMinutes: number) {
+  const over = minutes - blockMinutes;
+  return over > 0 && over <= TENTH_SLACK_MINUTES ? blockMinutes : minutes;
+}
+
 /** How each authority's logbook names the pilot's role on a flight. */
 export const FUNCTION_LABELS: Record<
   Ruleset,
