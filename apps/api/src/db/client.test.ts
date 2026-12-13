@@ -66,6 +66,9 @@ describe('a Postgres server by URL', () => {
         })
         .returning();
       await first.close();
+      // On Linux the socket server notices the closed client a moment later
+      // and turns away a connection that arrives before then.
+      await Bun.sleep(250);
 
       // The second connect finds the migrations applied and the row in place.
       const second = await openDatabase({ url: server.url });
@@ -77,7 +80,5 @@ describe('a Postgres server by URL', () => {
     } finally {
       await server.stop();
     }
-    // Starting a server and migrating it twice took just over the default
-    // five seconds on the CI runners.
-  }, 30_000);
+  });
 });
