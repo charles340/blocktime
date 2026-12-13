@@ -10,7 +10,10 @@ PGlite files.
 - Logs flights by block time, off-block to on-block, with the pilot function
   (PIC, co-pilot or SIC, dual received, instructor), night, IFR or
   instrument time, cross-country time, and day and night landings.
-- Adds up totals for all time and for the last 90 days and 12 months.
+- Works out night time for a flight from the sun along the route, on
+  request in the flight form, and whether the landing was a night landing.
+- Adds up totals for all time and for the last 90 days and 12 months, and
+  per aircraft type with PIC time and the date the type was last flown.
 - Shows recent experience for carrying passengers: EASA FCL.060(b) per class
   rating, or FAA 14 CFR 61.57(a) and (b) per category and class.
 - Shows the latest METAR and TAF for an airport, decoded, with the flight
@@ -29,8 +32,13 @@ It has not been reviewed by EASA, the FAA or any national authority, so keep
 whatever record your licence requires. There are no signatures or
 endorsements. Recency covers only take-offs and landings: IFR recency, flight
 reviews, class rating revalidation and medicals are not tracked. Helicopters,
-seaplanes and tailwheel full-stop landings are not modelled. Night time is
-entered by hand, not worked out from sunrise and sunset.
+seaplanes and tailwheel full-stop landings are not modelled.
+
+Worked-out night time assumes a straight great-circle track flown at an even
+pace from off-block to on-block, so taxi time and detours near dusk or dawn
+can put it a few minutes out. It needs the positions of both airports from
+aviationweather.gov, which does not know many US identifiers that have no
+ICAO code. The pilot can always type their own figure.
 
 ## Running it on your machine
 
