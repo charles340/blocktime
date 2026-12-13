@@ -215,6 +215,44 @@ describe('flights', () => {
     expect(bad.status).toBe(400);
   });
 
+  test('finds text in the airports, aircraft, PIC name and remarks', async () => {
+    const ids: number[] = [];
+    for (const [day, extra] of [
+      [
+        '07',
+        { departure: 'LOWW', picName: 'J. Marsh', remarks: 'Gusts 50% over' },
+      ],
+      ['08', { arrival: 'LOWW', remarks: 'Long run_up' }],
+    ] as const) {
+      const res = await t.send('POST', '/api/flights', {
+        ...flight,
+        offBlock: `2026-07-${day}T08:00:00Z`,
+        onBlock: `2026-07-${day}T09:00:00Z`,
+        ...extra,
+      });
+      ids.push(((await res.json()) as FlightBody).id);
+    }
+    const [marsh, runUp] = ids as [number, number];
+    const find = async (q: string) => {
+      const res = await t.send(
+        'GET',
+        `/api/flights?q=${encodeURIComponent(q)}`,
+      );
+      return ((await res.json()) as FlightBody[]).map((f) => f.id);
+    };
+
+    expect(await find('loww')).toEqual([runUp, marsh]);
+    expect(await find(' marsh ')).toEqual([marsh]);
+    expect(await find('dmb')).toEqual([2]);
+    expect(await find('da42')).toEqual([2]);
+    // % and _ are matched as written, not as wildcards.
+    expect(await find('%')).toEqual([marsh]);
+    expect(await find('n_u')).toEqual([runUp]);
+    expect(await find('')).toHaveLength(4);
+
+    for (const id of ids) await t.send('DELETE', `/api/flights/${id}`);
+  });
+
   test('updates a flight and recomputes the block time', async () => {
     const res = await t.send('PUT', '/api/flights/1', {
       ...flight,

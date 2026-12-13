@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { and, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, lt, or } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { aircraft, flights, pilotFunction } from '../db/schema';
 import { createRouter, ErrorSchema, IdParam, json } from '../http';
@@ -116,6 +116,11 @@ export const ListQuery = z.object({
     example: '2026-12-31',
   }),
   aircraftId: z.coerce.number().int().positive().optional(),
+  q: z.string().trim().max(80).optional().openapi({
+    description:
+      'Text to find in the airports, registration, type, PIC name or remarks, in any case',
+    example: 'LDSP',
+  }),
 });
 
 export const flightColumns = {
@@ -209,19 +214,35 @@ function dayAfter(date: string): Date {
   return next;
 }
 
+/** Matches text anywhere in a column. % and _ in it are taken literally. */
+function contains(text: string) {
+  return `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+}
+
 /**
  * The WHERE clause for one pilot's flights and the list filters. Dates are
- * whole UTC days.
+ * whole UTC days. The query has to join the aircraft for the text search.
  */
 export function flightFilter(
   ownerId: number,
-  { from, to, aircraftId }: z.infer<typeof ListQuery> = {},
+  { from, to, aircraftId, q }: z.infer<typeof ListQuery> = {},
 ) {
+  const pattern = q ? contains(q) : undefined;
   return and(
     eq(flights.ownerId, ownerId),
     from ? gte(flights.offBlock, new Date(`${from}T00:00:00Z`)) : undefined,
     to ? lt(flights.offBlock, dayAfter(to)) : undefined,
     aircraftId ? eq(flights.aircraftId, aircraftId) : undefined,
+    pattern
+      ? or(
+          ilike(flights.departure, pattern),
+          ilike(flights.arrival, pattern),
+          ilike(aircraft.registration, pattern),
+          ilike(aircraft.type, pattern),
+          ilike(flights.picName, pattern),
+          ilike(flights.remarks, pattern),
+        )
+      : undefined,
   );
 }
 

@@ -92,6 +92,10 @@ describe('CSV export', () => {
     const byAircraft = await exportCsv('?aircraftId=1');
     expect(byAircraft.lines).toHaveLength(3);
     expect(byAircraft.lines[1]).toStartWith('2026-05-01,9A-DAB');
+
+    const byText = await exportCsv('?q=marsh');
+    expect(byText.lines).toHaveLength(3);
+    expect(byText.lines[1]).toStartWith('2026-05-20,N123AB');
   });
 
   test('is only the header when nothing matches', async () => {

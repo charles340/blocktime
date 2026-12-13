@@ -1395,6 +1395,18 @@
             "required": false,
             "name": "aircraftId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Text to find in the airports, registration, type, PIC name or remarks, in any case",
+              "example": "LDSP"
+            },
+            "required": false,
+            "description": "Text to find in the airports, registration, type, PIC name or remarks, in any case",
+            "name": "q",
+            "in": "query"
           }
         ],
         "responses": {
@@ -1692,6 +1704,18 @@
             },
             "required": false,
             "name": "aircraftId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Text to find in the airports, registration, type, PIC name or remarks, in any case",
+              "example": "LDSP"
+            },
+            "required": false,
+            "description": "Text to find in the airports, registration, type, PIC name or remarks, in any case",
+            "name": "q",
             "in": "query"
           },
           {

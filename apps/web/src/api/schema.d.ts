@@ -352,6 +352,8 @@ export interface paths {
                     /** @description Last UTC date to include */
                     to?: string;
                     aircraftId?: number;
+                    /** @description Text to find in the airports, registration, type, PIC name or remarks, in any case */
+                    q?: string;
                 };
                 header?: never;
                 path?: never;
@@ -633,6 +635,8 @@ export interface paths {
                     /** @description Last UTC date to include */
                     to?: string;
                     aircraftId?: number;
+                    /** @description Text to find in the airports, registration, type, PIC name or remarks, in any case */
+                    q?: string;
                     /** @description Times are written as h:mm for easa and as decimal hours for faa */
                     rules?: "easa" | "faa";
                 };
