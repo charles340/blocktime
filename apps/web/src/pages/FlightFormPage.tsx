@@ -42,6 +42,8 @@ const DURATION_FIELDS = [
 ] as const;
 type DurationField = (typeof DURATION_FIELDS)[number];
 
+type CountField = 'landingsDay' | 'landingsNight' | 'approaches' | 'holds';
+
 type Values = {
   date: string;
   off: string;
@@ -51,10 +53,8 @@ type Values = {
   arrival: string;
   pilotFunction: Flight['pilotFunction'];
   picName: string;
-  landingsDay: string;
-  landingsNight: string;
   remarks: string;
-} & Record<DurationField, string>;
+} & Record<DurationField | CountField, string>;
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -86,6 +86,8 @@ function initialValues(
       crossCountryMinutes: '',
       landingsDay: '1',
       landingsNight: '0',
+      approaches: '0',
+      holds: '0',
       remarks: '',
     };
   }
@@ -104,6 +106,8 @@ function initialValues(
     crossCountryMinutes: durationText(flight.crossCountryMinutes, rules),
     landingsDay: String(flight.landingsDay),
     landingsNight: String(flight.landingsNight),
+    approaches: String(flight.approaches),
+    holds: String(flight.holds),
     remarks: flight.remarks,
   };
 }
@@ -252,9 +256,8 @@ function FlightForm({ flight, template, aircraft }: FormProps) {
       ...durations,
       landingsDay: Number(values.landingsDay || 0),
       landingsNight: Number(values.landingsNight || 0),
-      // The form has no fields for these yet, so an edit keeps what is stored.
-      approaches: flight?.approaches ?? 0,
-      holds: flight?.holds ?? 0,
+      approaches: Number(values.approaches || 0),
+      holds: Number(values.holds || 0),
       remarks: values.remarks,
     };
     if (flight) {
@@ -263,6 +266,22 @@ function FlightForm({ flight, template, aircraft }: FormProps) {
       create.mutate({ body });
     }
   }
+
+  const count = (field: CountField, label: string, hint?: string) => (
+    <Field label={label} error={errors[field]} hint={hint}>
+      {(control) => (
+        <input
+          {...control}
+          type="number"
+          min={0}
+          max={99}
+          className={input}
+          value={values[field]}
+          onChange={(e) => set(field, e.target.value)}
+        />
+      )}
+    </Field>
+  );
 
   const duration = (field: DurationField, label: string, hint?: string) => (
     <Field label={label} error={errors[field]} hint={hint}>
@@ -445,46 +464,23 @@ function FlightForm({ flight, template, aircraft }: FormProps) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Day landings" error={errors.landingsDay}>
-          {(control) => (
-            <input
-              {...control}
-              type="number"
-              min={0}
-              max={99}
-              className={input}
-              value={values.landingsDay}
-              onChange={(e) => set('landingsDay', e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Night landings" error={errors.landingsNight}>
-          {(control) => (
-            <input
-              {...control}
-              type="number"
-              min={0}
-              max={99}
-              className={input}
-              value={values.landingsNight}
-              onChange={(e) => set('landingsNight', e.target.value)}
-            />
-          )}
-        </Field>
-        <div className="sm:col-span-2">
-          <Field label="Remarks" error={errors.remarks}>
-            {(control) => (
-              <input
-                {...control}
-                className={input}
-                value={values.remarks}
-                onChange={(e) => set('remarks', e.target.value)}
-                maxLength={500}
-              />
-            )}
-          </Field>
-        </div>
+        {count('landingsDay', 'Day landings')}
+        {count('landingsNight', 'Night landings')}
+        {count('approaches', 'Approaches', 'Instrument approaches flown')}
+        {count('holds', 'Holds', 'Holding patterns flown')}
       </div>
+
+      <Field label="Remarks" error={errors.remarks}>
+        {(control) => (
+          <input
+            {...control}
+            className={input}
+            value={values.remarks}
+            onChange={(e) => set('remarks', e.target.value)}
+            maxLength={500}
+          />
+        )}
+      </Field>
 
       {active.error && Object.keys(serverErrors).length === 0 && (
         <Notice tone="error">{errorMessage(active.error)}</Notice>
