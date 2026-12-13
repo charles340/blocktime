@@ -1,5 +1,6 @@
 import type { AuthConfig } from './auth/config';
 import { requireUser, sameOrigin } from './auth/middleware';
+import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Database } from './db/client';
 import { createRouter } from './http';
@@ -17,6 +18,8 @@ import { totalsRoutes } from './routes/totals';
 import { weatherRoutes } from './routes/weather';
 import { createWeatherService, type WeatherService } from './weather/service';
 import { serveWebApp } from './web';
+
+export const MAX_BODY_BYTES = 64 * 1024;
 
 export type AppDeps = {
   db: Database;
@@ -69,6 +72,14 @@ export function createApp({
   app.route('/api', healthRoutes(db));
   app.doc31('/api/openapi.json', openApiInfo);
 
+  // A flight with the longest remarks allowed is under two kilobytes.
+  app.use(
+    '/api/*',
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) => c.json({ error: 'Request body too large' }, 413),
+    }),
+  );
   if (auth.mode === 'oauth') app.use('/api/*', sameOrigin(auth.origin));
   app.route('/api', authRoutes({ auth, db, now, fetcher }));
 
