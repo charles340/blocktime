@@ -876,6 +876,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Civil twilight, sunrise and sunset at an airport, to the minute, in UTC. A time is null when the sun does not reach that height on the day, as near the poles. */
+        get: {
+            parameters: {
+                query: {
+                    station: string;
+                    /** @description The date at the station. Without it, today there. */
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The times for the day */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SunTimes"];
+                    };
+                };
+                /** @description A field failed validation */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The position of the airport is not known */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too many lookups by this pilot in the last minute */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The airport data source failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account": {
         parameters: {
             query?: never;
@@ -1203,6 +1279,31 @@ export interface components {
             nightMinutes: number;
             /** @description Whether a landing at on-block time counts as at night */
             landingAtNight: boolean;
+        };
+        SunTimes: {
+            station: string;
+            /** Format: date */
+            date: string;
+            /**
+             * Format: date-time
+             * @description Morning civil twilight begins, which ends the night
+             */
+            civilDawn: string | null;
+            /**
+             * Format: date-time
+             * @description Sunrise
+             */
+            sunrise: string | null;
+            /**
+             * Format: date-time
+             * @description Sunset
+             */
+            sunset: string | null;
+            /**
+             * Format: date-time
+             * @description Evening civil twilight ends, which starts the night
+             */
+            civilDusk: string | null;
         };
     };
     responses: never;

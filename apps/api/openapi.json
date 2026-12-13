@@ -1080,6 +1080,58 @@
           "nightMinutes",
           "landingAtNight"
         ]
+      },
+      "SunTimes": {
+        "type": "object",
+        "properties": {
+          "station": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "civilDawn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Morning civil twilight begins, which ends the night"
+          },
+          "sunrise": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Sunrise"
+          },
+          "sunset": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Sunset"
+          },
+          "civilDusk": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Evening civil twilight ends, which starts the night"
+          }
+        },
+        "required": [
+          "station",
+          "date",
+          "civilDawn",
+          "sunrise",
+          "sunset",
+          "civilDusk"
+        ]
       }
     },
     "parameters": {}
@@ -1956,6 +2008,90 @@
           },
           "404": {
             "description": "The position of an airport is not known",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many lookups by this pilot in the last minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The airport data source failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sun": {
+      "get": {
+        "tags": [
+          "weather"
+        ],
+        "description": "Civil twilight, sunrise and sunset at an airport, to the minute, in UTC. A time is null when the sun does not reach that height on the day, as near the poles.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{3,4}$",
+              "example": "LDZA"
+            },
+            "required": true,
+            "name": "station",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The date at the station. Without it, today there.",
+              "example": "2026-12-21"
+            },
+            "required": false,
+            "description": "The date at the station. Without it, today there.",
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The times for the day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SunTimes"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The position of the airport is not known",
             "content": {
               "application/json": {
                 "schema": {

@@ -18,6 +18,7 @@ import { exportRoutes } from './routes/export';
 import { flightRoutes } from './routes/flights';
 import { healthRoutes } from './routes/health';
 import { nightRoutes } from './routes/night';
+import { sunRoutes } from './routes/sun';
 import { importRoutes, MAX_IMPORT_BYTES } from './routes/import';
 import { totalsRoutes } from './routes/totals';
 import { weatherRoutes } from './routes/weather';
@@ -116,8 +117,10 @@ export function createApp({
   });
   app.use('/api/weather/*', outbound);
   app.use('/api/night', outbound);
+  app.use('/api/sun', outbound);
   app.route('/api', weatherRoutes(weather));
   app.route('/api', nightRoutes(airports));
+  app.route('/api', sunRoutes(airports, now));
   app.route('/api', accountRoutes({ auth, db }));
 
   app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));

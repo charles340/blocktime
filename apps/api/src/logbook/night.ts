@@ -163,3 +163,73 @@ export function isNightLanding(
     minutesWhile(at, -1, sunDown) > 60 && minutesWhile(at, 1, sunDown) > 60
   );
 }
+
+export type SunTimes = {
+  /** Morning civil twilight begins, and night ends. */
+  civilDawn: Date | null;
+  sunrise: Date | null;
+  sunset: Date | null;
+  /** Evening civil twilight ends, and night begins. */
+  civilDusk: Date | null;
+};
+
+const HALF_DAY_MS = 12 * 60 * MINUTE_MS;
+const SEARCH_STEP_MS = 10 * MINUTE_MS;
+
+/**
+ * When the sun passes `altitude` between two instants, going up or down,
+ * rounded to the minute. Steps through in ten-minute pieces and halves the
+ * piece the crossing is in down to a second.
+ */
+function crossing(
+  from: number,
+  to: number,
+  where: Position,
+  altitude: number,
+  rising: boolean,
+): Date | null {
+  const above = (time: number) =>
+    sunAltitude(new Date(time), where) >= altitude;
+  for (let start = from; start < to; start += SEARCH_STEP_MS) {
+    const end = Math.min(start + SEARCH_STEP_MS, to);
+    if (above(start) === above(end) || above(end) !== rising) continue;
+    let low = start;
+    let high = end;
+    while (high - low > 1000) {
+      const middle = (low + high) / 2;
+      if (above(middle) === rising) high = middle;
+      else low = middle;
+    }
+    return new Date(Math.round(high / MINUTE_MS) * MINUTE_MS);
+  }
+  return null;
+}
+
+/**
+ * Twilight, sunrise and sunset on a day at a place. The day runs from one
+ * local solar midnight to the next, so for places far from Greenwich some
+ * of the times fall on the UTC date before or after. A time is null when
+ * the sun does not cross that height on the day, as near the poles.
+ */
+export function sunTimes(date: string, where: Position): SunTimes {
+  // Solar noon is four minutes earlier for each degree of longitude east,
+  // give or take the quarter of an hour the equation of time adds.
+  const noon = Date.parse(`${date}T12:00:00Z`) - where.lon * 4 * MINUTE_MS;
+  const morning = (altitude: number) =>
+    crossing(noon - HALF_DAY_MS, noon, where, altitude, true);
+  const evening = (altitude: number) =>
+    crossing(noon, noon + HALF_DAY_MS, where, altitude, false);
+  return {
+    civilDawn: morning(CIVIL_TWILIGHT),
+    sunrise: morning(SUNSET),
+    sunset: evening(SUNSET),
+    civilDusk: evening(CIVIL_TWILIGHT),
+  };
+}
+
+/** The date at a place, by its solar time, for an instant. */
+export function solarDate(at: Date, where: Position): string {
+  return new Date(at.getTime() + where.lon * 4 * MINUTE_MS)
+    .toISOString()
+    .slice(0, 10);
+}

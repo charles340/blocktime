@@ -3,7 +3,9 @@ import {
   alongRoute,
   isNightLanding,
   nightMinutes,
+  solarDate,
   sunAltitude,
+  sunTimes,
   type Position,
 } from './night';
 
@@ -145,5 +147,67 @@ describe('isNightLanding', () => {
     // Sunrise in Boston on 22 June is about 09:07 UTC.
     expect(isNightLanding('faa', landing('08:30'), BOSTON)).toBe(false);
     expect(isNightLanding('faa', landing('07:30'), BOSTON)).toBe(true);
+  });
+});
+
+describe('sunTimes', () => {
+  const time = (date: Date | null) => date?.toISOString().slice(0, 16);
+
+  test('London at the December solstice', () => {
+    const sun = sunTimes('2026-12-21', LONDON);
+    // Published: sunrise 08:04, sunset 15:54 UTC.
+    expect(
+      Math.abs(sun.sunrise!.getTime() - Date.parse('2026-12-21T08:04Z')),
+    ).toBeLessThanOrEqual(2 * 60_000);
+    expect(
+      Math.abs(sun.sunset!.getTime() - Date.parse('2026-12-21T15:54Z')),
+    ).toBeLessThanOrEqual(2 * 60_000);
+    expect(sun.civilDawn! < sun.sunrise!).toBe(true);
+    expect(sun.civilDusk! > sun.sunset!).toBe(true);
+  });
+
+  test('keeps the evening of a place west of Greenwich on its own date', () => {
+    // 21 June in Boston: sunset and dusk come after midnight UTC.
+    const sun = sunTimes('2026-06-21', BOSTON);
+    expect(time(sun.sunset)?.slice(0, 10)).toBe('2026-06-22');
+    expect(
+      Math.abs(sun.sunset!.getTime() - Date.parse('2026-06-22T00:25Z')),
+    ).toBeLessThanOrEqual(2 * 60_000);
+    expect(
+      Math.abs(sun.civilDusk!.getTime() - Date.parse('2026-06-22T00:59Z')),
+    ).toBeLessThanOrEqual(2 * 60_000);
+    expect(time(sun.sunrise)?.slice(0, 10)).toBe('2026-06-21');
+  });
+
+  test('gives null for what the sun does not do near the poles', () => {
+    const tromso = { lat: 69.65, lon: 18.96 };
+    // Polar night: no sunrise, but the sun comes within 6 degrees at noon.
+    const winter = sunTimes('2026-12-21', tromso);
+    expect(winter.sunrise).toBeNull();
+    expect(winter.sunset).toBeNull();
+    expect(winter.civilDawn).not.toBeNull();
+    // Midnight sun: it does not set at all.
+    const summer = sunTimes('2026-06-21', tromso);
+    expect(summer).toEqual({
+      civilDawn: null,
+      sunrise: null,
+      sunset: null,
+      civilDusk: null,
+    });
+  });
+
+  test('times are whole minutes', () => {
+    const sun = sunTimes('2026-12-12', ZAGREB);
+    for (const value of Object.values(sun)) {
+      expect(value!.getTime() % 60_000).toBe(0);
+    }
+  });
+});
+
+describe('solarDate', () => {
+  test('is the UTC date shifted by longitude', () => {
+    const at = new Date('2026-06-22T02:00:00Z');
+    expect(solarDate(at, BOSTON)).toBe('2026-06-21');
+    expect(solarDate(at, ZAGREB)).toBe('2026-06-22');
   });
 });
