@@ -252,6 +252,9 @@ function FlightForm({ flight, template, aircraft }: FormProps) {
       ...durations,
       landingsDay: Number(values.landingsDay || 0),
       landingsNight: Number(values.landingsNight || 0),
+      // The form has no fields for these yet, so an edit keeps what is stored.
+      approaches: flight?.approaches ?? 0,
+      holds: flight?.holds ?? 0,
       remarks: values.remarks,
     };
     if (flight) {

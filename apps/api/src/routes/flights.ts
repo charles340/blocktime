@@ -24,6 +24,8 @@ export const FlightSchema = z
     crossCountryMinutes: z.number().int(),
     landingsDay: z.number().int(),
     landingsNight: z.number().int(),
+    approaches: z.number().int(),
+    holds: z.number().int(),
     remarks: z.string(),
   })
   .openapi('Flight');
@@ -37,7 +39,7 @@ const PARTIAL_TIMES = [
   'instrumentMinutes',
   'crossCountryMinutes',
 ] as const;
-const landings = z.number().int().min(0).max(99).default(0);
+const count = z.number().int().min(0).max(99).default(0);
 
 export const FlightInput = z
   .object({
@@ -61,8 +63,14 @@ export const FlightInput = z
         'Time by sole reference to instruments, actual or simulated (FAA logbook column)',
     }),
     crossCountryMinutes: minutes,
-    landingsDay: landings,
-    landingsNight: landings,
+    landingsDay: count,
+    landingsNight: count,
+    approaches: count.openapi({
+      description: 'Instrument approaches flown, for FAA 14 CFR 61.57(c)',
+    }),
+    holds: count.openapi({
+      description: 'Holding patterns flown, for FAA 14 CFR 61.57(c)',
+    }),
     remarks: z.string().trim().max(500).default(''),
   })
   .superRefine((flight, ctx) => {
@@ -126,6 +134,8 @@ export const flightColumns = {
   crossCountryMinutes: flights.crossCountryMinutes,
   landingsDay: flights.landingsDay,
   landingsNight: flights.landingsNight,
+  approaches: flights.approaches,
+  holds: flights.holds,
   remarks: flights.remarks,
 };
 

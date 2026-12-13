@@ -227,6 +227,12 @@
           "landingsNight": {
             "type": "integer"
           },
+          "approaches": {
+            "type": "integer"
+          },
+          "holds": {
+            "type": "integer"
+          },
           "remarks": {
             "type": "string"
           }
@@ -247,6 +253,8 @@
           "crossCountryMinutes",
           "landingsDay",
           "landingsNight",
+          "approaches",
+          "holds",
           "remarks"
         ]
       },
@@ -324,6 +332,20 @@
             "minimum": 0,
             "maximum": 99,
             "default": 0
+          },
+          "approaches": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99,
+            "default": 0,
+            "description": "Instrument approaches flown, for FAA 14 CFR 61.57(c)"
+          },
+          "holds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99,
+            "default": 0,
+            "description": "Holding patterns flown, for FAA 14 CFR 61.57(c)"
           },
           "remarks": {
             "type": "string",

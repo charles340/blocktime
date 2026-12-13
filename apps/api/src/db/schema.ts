@@ -110,6 +110,10 @@ export const flights = pgTable(
     crossCountryMinutes: integer().notNull().default(0),
     landingsDay: integer().notNull().default(0),
     landingsNight: integer().notNull().default(0),
+    // Instrument approaches and holding patterns flown, which FAA instrument
+    // currency in 14 CFR 61.57(c) counts.
+    approaches: integer().notNull().default(0),
+    holds: integer().notNull().default(0),
     remarks: text().notNull().default(''),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

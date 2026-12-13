@@ -949,6 +949,8 @@ export interface components {
             crossCountryMinutes: number;
             landingsDay: number;
             landingsNight: number;
+            approaches: number;
+            holds: number;
             remarks: string;
         };
         FlightInput: {
@@ -988,6 +990,16 @@ export interface components {
             landingsDay: number;
             /** @default 0 */
             landingsNight: number;
+            /**
+             * @description Instrument approaches flown, for FAA 14 CFR 61.57(c)
+             * @default 0
+             */
+            approaches: number;
+            /**
+             * @description Holding patterns flown, for FAA 14 CFR 61.57(c)
+             * @default 0
+             */
+            holds: number;
             /** @default  */
             remarks: string;
         };

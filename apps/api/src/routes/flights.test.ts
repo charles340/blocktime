@@ -147,6 +147,36 @@ describe('flights', () => {
     ]);
   });
 
+  test('stores approaches and holds, which default to none', async () => {
+    const plain = await t.send('POST', '/api/flights', flight);
+    const plainBody = (await plain.json()) as FlightBody;
+    expect(plainBody).toMatchObject({ approaches: 0, holds: 0 });
+    await t.send('DELETE', `/api/flights/${plainBody.id}`);
+
+    const res = await t.send('POST', '/api/flights', {
+      ...flight,
+      instrumentMinutes: 40,
+      approaches: 2,
+      holds: 1,
+    });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as FlightBody;
+    expect(body).toMatchObject({ approaches: 2, holds: 1 });
+    await t.send('DELETE', `/api/flights/${body.id}`);
+
+    const wrong = await t.send('POST', '/api/flights', {
+      ...flight,
+      approaches: -1,
+      holds: 100,
+    });
+    expect(wrong.status).toBe(400);
+    const error = (await wrong.json()) as ErrorBody;
+    expect(error.issues.map((issue) => issue.path)).toEqual([
+      'approaches',
+      'holds',
+    ]);
+  });
+
   test('rejects a block time over 24 hours', async () => {
     const res = await t.send('POST', '/api/flights', {
       ...flight,
