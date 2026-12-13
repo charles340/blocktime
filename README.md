@@ -24,7 +24,8 @@ PGlite files.
   rules it also shows instrument currency, 61.57(c), from the approaches and
   holds logged in aeroplanes.
 - Shows the latest METAR and TAF for an airport, decoded, with the flight
-  category. The flight form shows them for the departure and arrival.
+  category. The flight form shows them for the departure and arrival. The
+  weather page also gives sunrise, sunset and civil twilight at the airport.
 - Exports the logbook as a CSV file and imports such a file again, from the
   same or another installation. Flights already logged are skipped.
 - Deletes an account with all its data, from the account page.
