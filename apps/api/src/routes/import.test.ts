@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createTestApp, type TestApp } from '../testing';
 
+// The header Export CSV wrote before it had the Approaches and Holds columns.
+// The tests use it to show such files still import.
 const HEADER =
   'Date,Registration,Type,Class,From,Off block (UTC),To,On block (UTC),Total,' +
   'Function,PIC,Night,IFR,Instrument,Cross-country,Day landings,' +
@@ -56,6 +58,8 @@ async function seed() {
     picName: 'Horvat, A.',
     instrumentMinutes: 9,
     landingsDay: 1,
+    approaches: 1,
+    holds: 1,
   });
 }
 
@@ -95,6 +99,19 @@ describe('importing a file from Export CSV', () => {
     // 9 minutes is written as 0.2 hours, which reads back as 12.
     expect(short.totalMinutes).toBe(9);
     expect(short.instrumentMinutes).toBe(9);
+  });
+
+  test('a file without approaches and holds reads them as none', async () => {
+    const res = await importCsv(
+      [
+        HEADER,
+        '2026-05-01,9A-DAB,C172,SEP,LDZA,08:00,LDSP,09:00,1:00,pic,Self,,,,,1,,',
+      ].join('\r\n'),
+    );
+    expect(res.status).toBe(200);
+    expect(await logbook()).toMatchObject([
+      { landingsDay: 1, approaches: 0, holds: 0 },
+    ]);
   });
 
   test('importing the same file again skips every flight', async () => {

@@ -33,6 +33,8 @@ const HEADER = [
   'Cross-country',
   'Day landings',
   'Night landings',
+  'Approaches',
+  'Holds',
   'Remarks',
 ];
 
@@ -90,6 +92,8 @@ export function exportRoutes(db: Database, now: () => Date) {
           time(flight.crossCountryMinutes),
           flight.landingsDay,
           flight.landingsNight,
+          flight.approaches,
+          flight.holds,
           flight.remarks,
         ];
       }),

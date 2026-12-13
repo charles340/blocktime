@@ -38,6 +38,8 @@ const COLUMNS = {
   crossCountryMinutes: 'Cross-country',
   landingsDay: 'Day landings',
   landingsNight: 'Night landings',
+  approaches: 'Approaches',
+  holds: 'Holds',
   remarks: 'Remarks',
 } as const;
 type Column = keyof typeof COLUMNS;
@@ -60,7 +62,9 @@ const TIMES = [
   'instrumentMinutes',
   'crossCountryMinutes',
 ] as const;
-const LANDINGS = ['landingsDay', 'landingsNight'] as const;
+// Counts are 0 when the column is missing, as in files exported before
+// approaches and holds were logged.
+const COUNTS = ['landingsDay', 'landingsNight', 'approaches', 'holds'] as const;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -150,13 +154,13 @@ function readRows(rows: string[][], header: string[]) {
       }
     }
 
-    const landings: Partial<Record<(typeof LANDINGS)[number], number>> = {};
-    for (const field of LANDINGS) {
+    const counts: Partial<Record<(typeof COUNTS)[number], number>> = {};
+    for (const field of COUNTS) {
       const text = cell(field);
       if (text !== '' && !/^\d+$/.test(text)) {
         fail(field, 'Expected a whole number');
       } else {
-        landings[field] = text === '' ? 0 : Number(text);
+        counts[field] = text === '' ? 0 : Number(text);
       }
     }
 
@@ -170,7 +174,7 @@ function readRows(rows: string[][], header: string[]) {
       pilotFunction: cell('pilotFunction').toLowerCase(),
       picName: cell('picName'),
       ...times,
-      ...landings,
+      ...counts,
       remarks: cell('remarks'),
     });
     const plane = AircraftInput.safeParse({

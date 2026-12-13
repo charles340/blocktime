@@ -6,7 +6,7 @@ let t: TestApp;
 const HEADER =
   'Date,Registration,Type,Class,From,Off block (UTC),To,On block (UTC),Total,' +
   'Function,PIC,Night,IFR,Instrument,Cross-country,Day landings,' +
-  'Night landings,Remarks';
+  'Night landings,Approaches,Holds,Remarks';
 
 beforeAll(async () => {
   t = await createTestApp({ now: () => new Date('2026-06-30T12:00:00Z') });
@@ -33,6 +33,8 @@ beforeAll(async () => {
     instrumentMinutes: 36,
     crossCountryMinutes: 72,
     landingsDay: 2,
+    approaches: 1,
+    holds: 1,
     remarks: '=ILS 11, then the "long" hold',
   });
   await t.send('POST', '/api/flights', {
@@ -70,8 +72,8 @@ describe('CSV export', () => {
     const { lines } = await exportCsv();
     expect(lines).toEqual([
       HEADER,
-      '2026-05-01,9A-DAB,C172,SEP,LDZA,22:40,LDSP,00:05,1:25,pic,Self,1:25,0:00,0:00,0:00,0,1,',
-      '2026-05-20,N123AB,PA44,MEP,KBED,14:00,KPWM,15:12,1:12,dual,"Marsh, J.",0:00,1:12,0:36,1:12,2,0,"\'=ILS 11, then the ""long"" hold"',
+      '2026-05-01,9A-DAB,C172,SEP,LDZA,22:40,LDSP,00:05,1:25,pic,Self,1:25,0:00,0:00,0:00,0,1,0,0,',
+      '2026-05-20,N123AB,PA44,MEP,KBED,14:00,KPWM,15:12,1:12,dual,"Marsh, J.",0:00,1:12,0:36,1:12,2,0,1,1,"\'=ILS 11, then the ""long"" hold"',
       '',
     ]);
   });
