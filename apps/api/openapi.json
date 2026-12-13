@@ -551,6 +551,26 @@
           "groups"
         ]
       },
+      "ImportResult": {
+        "type": "object",
+        "properties": {
+          "imported": {
+            "type": "integer"
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Flights already in the logbook, with the same aircraft and off-block time"
+          },
+          "aircraftAdded": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "imported",
+          "skipped",
+          "aircraftAdded"
+        ]
+      },
       "WeatherReport": {
         "type": "object",
         "properties": {
@@ -1588,6 +1608,46 @@
           },
           "400": {
             "description": "A filter failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/flights.csv": {
+      "post": {
+        "tags": [
+          "flights"
+        ],
+        "description": "Reads a file written by GET /api/export/flights.csv, under either ruleset. Every row is checked first, and when one fails nothing is saved. Registrations not in the logbook are added as aircraft.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The flights are in the logbook",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The file has problems, and nothing was saved",
             "content": {
               "application/json": {
                 "schema": {

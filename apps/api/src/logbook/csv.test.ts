@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { csvCell, toCsv } from './csv';
+import { csvCell, parseCsv, plainCell, toCsv } from './csv';
 
 describe('csvCell', () => {
   test('leaves plain text and numbers alone', () => {
@@ -31,5 +31,46 @@ describe('toCsv', () => {
         ['1', 2],
       ]),
     ).toBe('a,b\r\n1,2\r\n');
+  });
+});
+
+describe('parseCsv', () => {
+  test('reads back what toCsv writes', () => {
+    const rows = [
+      ['Date', 'Remarks'],
+      ['2026-05-01', 'Crosswind, "gusty"\non two lines'],
+      ['2026-05-02', ''],
+    ];
+    expect(parseCsv(toCsv(rows))).toEqual(rows);
+  });
+
+  test('takes LF line endings, a byte order mark and no final line break', () => {
+    expect(parseCsv('﻿a,b\n1,2')).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ]);
+  });
+
+  test('leaves out blank lines', () => {
+    expect(parseCsv('a,b\r\n\r\n1,2\r\n\r\n')).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ]);
+  });
+
+  test('keeps empty fields', () => {
+    expect(parseCsv(',x,\n')).toEqual([['', 'x', '']]);
+  });
+});
+
+describe('plainCell', () => {
+  test('undoes the formula guard of csvCell', () => {
+    for (const text of ['=1+1', '-ve', '+1', '@home']) {
+      expect(plainCell(parseCsv(toCsv([[text]]))[0]![0]!)).toBe(text);
+    }
+  });
+
+  test('keeps an apostrophe that was typed', () => {
+    expect(plainCell("'s Hertogenbosch")).toBe("'s Hertogenbosch");
   });
 });

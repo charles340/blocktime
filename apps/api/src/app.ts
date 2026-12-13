@@ -1,5 +1,6 @@
 import type { AuthConfig } from './auth/config';
 import { requireUser, sameOrigin } from './auth/middleware';
+import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Database } from './db/client';
@@ -14,6 +15,7 @@ import { currencyRoutes } from './routes/currency';
 import { exportRoutes } from './routes/export';
 import { flightRoutes } from './routes/flights';
 import { healthRoutes } from './routes/health';
+import { importRoutes, MAX_IMPORT_BYTES } from './routes/import';
 import { totalsRoutes } from './routes/totals';
 import { weatherRoutes } from './routes/weather';
 import { createWeatherService, type WeatherService } from './weather/service';
@@ -72,13 +74,19 @@ export function createApp({
   app.route('/api', healthRoutes(db));
   app.doc31('/api/openapi.json', openApiInfo);
 
-  // A flight with the longest remarks allowed is under two kilobytes.
-  app.use(
-    '/api/*',
-    bodyLimit({
-      maxSize: MAX_BODY_BYTES,
-      onError: (c) => c.json({ error: 'Request body too large' }, 413),
-    }),
+  // A flight with the longest remarks allowed is under two kilobytes. Only
+  // a logbook file for import is bigger.
+  const tooLarge = (c: Context) =>
+    c.json({ error: 'Request body too large' }, 413);
+  const smallBody = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: tooLarge });
+  const importBody = bodyLimit({
+    maxSize: MAX_IMPORT_BYTES,
+    onError: tooLarge,
+  });
+  app.use('/api/*', (c, next) =>
+    c.req.path.startsWith('/api/import/')
+      ? importBody(c, next)
+      : smallBody(c, next),
   );
   if (auth.mode === 'oauth') app.use('/api/*', sameOrigin(auth.origin));
   app.route('/api', authRoutes({ auth, db, now, fetcher }));
@@ -90,6 +98,7 @@ export function createApp({
   app.route('/api', totalsRoutes(db, now));
   app.route('/api', currencyRoutes(db, now));
   app.route('/api', exportRoutes(db, now));
+  app.route('/api', importRoutes(db));
   app.route('/api', weatherRoutes(weather));
   app.route('/api', accountRoutes({ auth, db }));
 

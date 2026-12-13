@@ -13,7 +13,7 @@ export const AircraftSchema = z
   })
   .openapi('Aircraft');
 
-const AircraftInput = z
+export const AircraftInput = z
   .object({
     registration: z
       .string()

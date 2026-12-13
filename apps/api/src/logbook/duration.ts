@@ -14,3 +14,16 @@ export function formatDuration(minutes: number, rules: Ruleset) {
   const hours = Math.floor(minutes / 60);
   return `${hours}:${String(minutes % 60).padStart(2, '0')}`;
 }
+
+/**
+ * Minutes from a time as either logbook writes it: 1:30 or 1.5. An empty
+ * cell is no time. Anything else gives undefined.
+ */
+export function parseDuration(text: string): number | undefined {
+  const value = text.trim();
+  if (value === '') return 0;
+  const clock = /^(\d{1,3}):([0-5]\d)$/.exec(value);
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
+  if (/^\d{1,3}(\.\d+)?$/.test(value)) return Math.round(Number(value) * 60);
+  return undefined;
+}

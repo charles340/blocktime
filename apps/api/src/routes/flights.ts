@@ -39,7 +39,7 @@ const PARTIAL_TIMES = [
 ] as const;
 const landings = z.number().int().min(0).max(99).default(0);
 
-const FlightInput = z
+export const FlightInput = z
   .object({
     aircraftId: z.number().int().positive(),
     departure: LocationCode,

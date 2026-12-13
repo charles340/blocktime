@@ -670,6 +670,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/import/flights.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reads a file written by GET /api/export/flights.csv, under either ruleset. Every row is checked first, and when one fails nothing is saved. Registrations not in the logbook are added as aircraft. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "text/csv": string;
+                };
+            };
+            responses: {
+                /** @description The flights are in the logbook */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportResult"];
+                    };
+                };
+                /** @description The file has problems, and nothing was saved */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/weather/{icao}": {
         parameters: {
             query?: never;
@@ -925,6 +974,12 @@ export interface components {
                     validUntil: string | null;
                 };
             }[];
+        };
+        ImportResult: {
+            imported: number;
+            /** @description Flights already in the logbook, with the same aircraft and off-block time */
+            skipped: number;
+            aircraftAdded: number;
         };
         WeatherReport: {
             station: {
