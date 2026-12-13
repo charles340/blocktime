@@ -1,5 +1,38 @@
 @import 'tailwindcss';
 
+/*
+ * Colours by what they are for, so a page never names a shade directly.
+ * Each one makes utilities such as bg-surface, text-ink-muted and
+ * border-line.
+ */
+@theme {
+  --color-canvas: var(--color-slate-50);
+  --color-surface: var(--color-white);
+  --color-subtle: var(--color-slate-100);
+
+  --color-ink: var(--color-slate-900);
+  --color-ink-soft: var(--color-slate-700);
+  --color-ink-muted: var(--color-slate-600);
+  --color-ink-faint: var(--color-slate-500);
+
+  --color-line-soft: var(--color-slate-100);
+  --color-line: var(--color-slate-200);
+  --color-line-strong: var(--color-slate-300);
+
+  --color-primary: var(--color-slate-900);
+  --color-primary-hover: var(--color-slate-700);
+  --color-on-primary: var(--color-white);
+
+  --color-link: var(--color-sky-700);
+  --color-focus: var(--color-sky-600);
+
+  --color-ok: var(--color-green-700);
+  --color-danger: var(--color-red-700);
+  --color-danger-ink: var(--color-red-800);
+  --color-danger-line: var(--color-red-200);
+  --color-danger-surface: var(--color-red-50);
+}
+
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-canvas text-ink antialiased;
 }

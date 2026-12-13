@@ -227,19 +227,19 @@ export function LogbookPage() {
                       <span className="font-medium">
                         {flight.aircraft.registration}
                       </span>{' '}
-                      <span className="text-slate-500">
+                      <span className="text-ink-faint">
                         {flight.aircraft.type}
                       </span>
                     </td>
                     <td className={`${tableCell} tabular-nums`}>
                       {flight.departure}{' '}
-                      <span className="text-slate-500">
+                      <span className="text-ink-faint">
                         {formatUtcTime(flight.offBlock)}
                       </span>
                     </td>
                     <td className={`${tableCell} tabular-nums`}>
                       {flight.arrival}{' '}
-                      <span className="text-slate-500">
+                      <span className="text-ink-faint">
                         {formatUtcTime(flight.onBlock)}
                       </span>
                     </td>
@@ -263,7 +263,7 @@ export function LogbookPage() {
                       {flight.landingsDay}/{flight.landingsNight}
                     </td>
                     <td
-                      className={`${tableCell} max-w-48 truncate text-slate-600`}
+                      className={`${tableCell} max-w-48 truncate text-ink-muted`}
                       title={flight.remarks}
                     >
                       {flight.remarks}

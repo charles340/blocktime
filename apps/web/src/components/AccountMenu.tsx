@@ -18,7 +18,7 @@ export function AccountMenu() {
     return (
       <Link
         to="/account"
-        className="text-sm text-slate-600 hover:text-slate-900 hover:underline"
+        className="text-sm text-ink-muted hover:text-ink hover:underline"
       >
         Your data
       </Link>
@@ -31,7 +31,7 @@ export function AccountMenu() {
       <Link
         to="/account"
         aria-label={`Account of ${user.name}`}
-        className="flex items-center gap-2 text-slate-700 hover:text-slate-900 hover:underline"
+        className="flex items-center gap-2 text-ink-soft hover:text-ink hover:underline"
       >
         {user.avatarUrl && (
           <img
@@ -47,7 +47,7 @@ export function AccountMenu() {
       </Link>
       <button
         type="button"
-        className="text-slate-600 hover:text-slate-900 hover:underline"
+        className="text-ink-muted hover:text-ink hover:underline"
         disabled={logout.isPending}
         onClick={() => logout.mutate({})}
       >

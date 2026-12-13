@@ -79,7 +79,7 @@ function changeLabel(period: TafPeriod) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs tracking-wide text-slate-500 uppercase">
+      <dt className="text-xs tracking-wide text-ink-faint uppercase">
         {label}
       </dt>
       <dd className="text-sm">{children}</dd>
@@ -89,7 +89,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function Raw({ text }: { text: string }) {
   return (
-    <p className="mt-4 rounded bg-slate-50 px-3 py-2 font-mono text-xs break-words text-slate-700">
+    <p className="mt-4 rounded bg-canvas px-3 py-2 font-mono text-xs break-words text-ink-soft">
       {text}
     </p>
   );
@@ -103,7 +103,7 @@ function MetarCard({ metar, rules }: { metar: Metar; rules: Ruleset }) {
         {metar.flightCategory && (
           <CategoryBadge category={metar.flightCategory} />
         )}
-        <span className="text-sm text-slate-500">
+        <span className="text-sm text-ink-faint">
           {formatUtcDate(metar.observedAt)} {formatUtcTime(metar.observedAt)}{' '}
           UTC
         </span>
@@ -142,7 +142,7 @@ function TafCard({ taf, rules }: { taf: Taf; rules: Ruleset }) {
     <section className={`${card} p-5`}>
       <div className="mb-4 flex flex-wrap items-baseline gap-3">
         <h2 className="text-lg font-medium">Forecast</h2>
-        <span className="text-sm text-slate-500">
+        <span className="text-sm text-ink-faint">
           {formatUtcDayTime(taf.validFrom)} to {formatUtcDayTime(taf.validTo)}{' '}
           UTC, issued {formatUtcTime(taf.issuedAt)}
         </span>
@@ -201,8 +201,8 @@ function Report({ report, rules }: { report: WeatherReport; rules: Ruleset }) {
   const { station, metar, taf } = report;
   return (
     <div className="space-y-6">
-      <p className="text-sm text-slate-600">
-        <span className="text-base font-medium text-slate-900">
+      <p className="text-sm text-ink-muted">
+        <span className="text-base font-medium text-ink">
           {station.name ?? station.icao}
         </span>{' '}
         {station.icao}
@@ -297,14 +297,14 @@ export function WeatherPage() {
       </form>
 
       {shortcuts.length > 0 && (
-        <p className="mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <p className="mb-6 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
           From your logbook:
           {shortcuts.map((code) => (
             <button
               key={code}
               type="button"
               onClick={() => show(code)}
-              className="rounded border border-slate-300 bg-white px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded border border-line-strong bg-surface px-2 py-0.5 font-medium text-ink-soft hover:bg-canvas"
             >
               {code}
             </button>

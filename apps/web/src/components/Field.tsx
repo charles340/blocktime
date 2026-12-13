@@ -31,7 +31,7 @@ export function Field({ label, error, hint, children }: Props) {
         <p
           id={noteId}
           className={
-            error ? 'mt-1 text-xs text-red-700' : 'mt-1 text-xs text-slate-500'
+            error ? 'mt-1 text-xs text-danger' : 'mt-1 text-xs text-ink-faint'
           }
         >
           {note}

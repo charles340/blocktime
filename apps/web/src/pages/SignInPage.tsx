@@ -22,7 +22,7 @@ export function SignInPage({ providers }: { providers: SignInProvider[] }) {
       <div className={`${card} space-y-4 p-6`}>
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Blocktime</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-muted">
             Sign in to open your logbook.
           </p>
         </div>
@@ -41,7 +41,7 @@ export function SignInPage({ providers }: { providers: SignInProvider[] }) {
             </a>
           ))}
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink-faint">
           Only your display name and picture are read from the account.
         </p>
       </div>

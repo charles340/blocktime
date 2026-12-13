@@ -419,12 +419,12 @@ function FlightForm({ flight, template, aircraft }: FormProps) {
               : 'Work out from the route'}
           </button>
           {nightLookup.isError && (
-            <p className="mt-1 text-xs text-red-700">
+            <p className="mt-1 text-xs text-danger">
               {errorMessage(nightLookup.error)}
             </p>
           )}
           {nightLookup.isSuccess && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-ink-faint">
               {nightLookup.data.landingAtNight
                 ? 'The landing was at night'
                 : 'The landing was by day'}
@@ -546,7 +546,7 @@ export function FlightFormPage() {
         <PageHeading title={title} />
         <Notice>
           A flight needs an aircraft.{' '}
-          <Link to="/aircraft" className="text-sky-700 underline">
+          <Link to="/aircraft" className="text-link underline">
             Add one first
           </Link>
           .

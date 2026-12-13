@@ -12,7 +12,7 @@ const links = [
 export function Layout() {
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
           <span className="text-lg font-semibold tracking-tight">
             Blocktime
@@ -29,8 +29,8 @@ export function Layout() {
                 end={link.to === '/'}
                 className={({ isActive }) =>
                   isActive
-                    ? 'rounded-md bg-slate-100 px-3 py-1.5 font-medium text-slate-900'
-                    : 'rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900'
+                    ? 'rounded-md bg-subtle px-3 py-1.5 font-medium text-ink'
+                    : 'rounded-md px-3 py-1.5 text-ink-muted hover:text-ink'
                 }
               >
                 {link.label}

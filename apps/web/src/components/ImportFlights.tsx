@@ -36,7 +36,7 @@ export function ImportFlights() {
   return (
     <section className={`${card} p-4`}>
       <h2 className="mb-1 font-semibold">Import flights</h2>
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-ink-muted">
         Reads a file made with Download CSV, from this logbook or another
         Blocktime installation, in either format. Flights already in the logbook
         are skipped, and registrations it does not know are added as aircraft.
@@ -83,7 +83,7 @@ export function ImportFlights() {
         <div className="mt-3 space-y-2">
           <Notice tone="error">{errorMessage(upload.error)}</Notice>
           {issues.length > 0 && (
-            <ul className="max-h-48 list-disc overflow-y-auto pl-5 text-sm text-slate-700">
+            <ul className="max-h-48 list-disc overflow-y-auto pl-5 text-sm text-ink-soft">
               {issues.map((issue) => (
                 <li key={`${issue.path} ${issue.message}`}>
                   {issue.path}: {issue.message}

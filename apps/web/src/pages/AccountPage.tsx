@@ -49,7 +49,7 @@ export function AccountPage() {
 
         <section className={`${card} p-4`}>
           <h2 className="mb-1 font-semibold">Download your flights</h2>
-          <p className="mb-3 text-sm text-slate-600">
+          <p className="mb-3 text-sm text-ink-muted">
             Every flight in one CSV file, with times in the{' '}
             {rules === 'easa' ? 'EASA' : 'FAA'} format.
           </p>
@@ -64,11 +64,11 @@ export function AccountPage() {
 
         <ImportFlights />
 
-        <section className={`${card} border-red-200 p-4`}>
+        <section className={`${card} border-danger-line p-4`}>
           <h2 className="mb-1 font-semibold">
             {local ? 'Delete all data' : 'Delete account'}
           </h2>
-          <p className="mb-3 text-sm text-slate-600">
+          <p className="mb-3 text-sm text-ink-muted">
             {local
               ? 'Removes every aircraft and flight from this logbook. '
               : 'Removes your account with every aircraft and flight in it. Signing in again later starts an empty logbook. '}

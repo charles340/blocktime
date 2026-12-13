@@ -186,7 +186,7 @@ export function AircraftPage() {
                       <td className={`${tableCell} text-right`}>
                         {confirming === aircraft.id ? (
                           <span className="inline-flex items-center gap-2">
-                            <span className="text-sm text-slate-600">
+                            <span className="text-sm text-ink-muted">
                               Delete {aircraft.registration}?
                             </span>
                             <button

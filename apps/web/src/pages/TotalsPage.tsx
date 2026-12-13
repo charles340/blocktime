@@ -56,17 +56,17 @@ type StatusProps = {
 function Status({ label, status, have, need }: StatusProps) {
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-ink-muted">{label}</dt>
       <dd className="text-right">
         {status.current ? (
           <>
-            <span className="font-medium text-green-700">Current</span>{' '}
-            <span className="text-slate-500">until {status.validUntil}</span>
+            <span className="font-medium text-ok">Current</span>{' '}
+            <span className="text-ink-faint">until {status.validUntil}</span>
           </>
         ) : (
           <>
-            <span className="font-medium text-red-700">Not current</span>{' '}
-            <span className="text-slate-500">
+            <span className="font-medium text-danger">Not current</span>{' '}
+            <span className="text-ink-faint">
               {have} of {need} landings
             </span>
           </>
@@ -85,7 +85,7 @@ function CurrencySection() {
   return (
     <section className="mb-10">
       <h2 className="mb-1 text-lg font-medium">Passenger currency</h2>
-      <p className="mb-4 max-w-3xl text-sm text-slate-600">
+      <p className="mb-4 max-w-3xl text-sm text-ink-muted">
         {RULE_TEXT[rules]}
       </p>
       {currency.isError ? (
@@ -102,7 +102,7 @@ function CurrencySection() {
             <div key={group.group} className={`${card} p-4`}>
               <h3 className="mb-3 font-medium">
                 {GROUP_NAMES[group.group]}{' '}
-                <span className="text-sm font-normal text-slate-500 uppercase">
+                <span className="text-sm font-normal text-ink-faint uppercase">
                   {group.group}
                 </span>
               </h3>

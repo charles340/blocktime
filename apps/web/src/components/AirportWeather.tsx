@@ -31,7 +31,7 @@ export function AirportWeather({ code }: { code: string }) {
   if (!known) return null;
 
   const line =
-    'mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-600';
+    'mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted';
   if (report.isPending) return <p className={line}>Checking weather...</p>;
   if (report.isError) {
     return <p className={line}>No weather available for {icao}</p>;
@@ -54,7 +54,7 @@ export function AirportWeather({ code }: { code: string }) {
           .filter(Boolean)
           .join(', ')}
       </span>
-      <span className="text-slate-500">
+      <span className="text-ink-faint">
         at {formatUtcTime(metar.observedAt)} UTC
       </span>
     </p>
