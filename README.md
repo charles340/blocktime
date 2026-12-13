@@ -11,10 +11,13 @@ PGlite files.
   (PIC, co-pilot or SIC, dual received, instructor), night, IFR or
   instrument time, cross-country time, day and night landings, and
   instrument approaches and holds.
+- Lists the logbook with sums under the columns, filtered by dates, aircraft
+  or text found in the airports, aircraft, PIC name and remarks.
 - Works out night time for a flight from the sun along the route, on
   request in the flight form, and whether the landing was a night landing.
-- Adds up totals for all time and for the last 90 days and 12 months, and
-  per aircraft type with PIC time and the date the type was last flown.
+- Adds up time, landings, approaches and holds for all time and for the last
+  90 days and 12 months, and time per aircraft type with PIC time and the
+  date the type was last flown.
 - Shows recent experience for carrying passengers: EASA FCL.060(b) per class
   rating, or FAA 14 CFR 61.57(a) and (b) per category and class. Under FAA
   rules it also shows instrument currency, 61.57(c), from the approaches and
