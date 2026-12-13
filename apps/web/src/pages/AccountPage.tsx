@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import { errorMessage } from '../api/errors';
 import { Field } from '../components/Field';
+import { ImportFlights } from '../components/ImportFlights';
 import { Notice } from '../components/Notice';
 import { PageHeading } from '../components/PageHeading';
 import { buttonDanger, buttonSecondary, card, input } from '../components/ui';
@@ -60,6 +61,8 @@ export function AccountPage() {
             Download CSV
           </a>
         </section>
+
+        <ImportFlights />
 
         <section className={`${card} border-red-200 p-4`}>
           <h2 className="mb-1 font-semibold">
