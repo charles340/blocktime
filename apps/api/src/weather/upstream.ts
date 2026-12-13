@@ -4,7 +4,7 @@ import { USER_AGENT, type Fetcher } from '../outbound';
 // aviationweather.gov Data API. It needs no key, asks clients to identify
 // themselves with a User-Agent, and answers 204 with an empty body when it
 // has nothing for the requested station.
-const BASE_URL = 'https://aviationweather.gov/api/data';
+export const BASE_URL = 'https://aviationweather.gov/api/data';
 // Most answers arrive within a second, but the service was seen taking up to
 // 13 seconds, so the limit is generous.
 export const UPSTREAM_TIMEOUT_MS = 20_000;
