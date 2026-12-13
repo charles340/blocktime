@@ -31,7 +31,12 @@ if (
 const { db, close } = await openDatabase(
   env.DATABASE_URL ? { url: env.DATABASE_URL } : { dataDir: env.PGLITE_DIR },
 );
-const app = createApp({ db, auth, webDist: env.WEB_DIST });
+const app = createApp({
+  db,
+  auth,
+  webDist: env.WEB_DIST,
+  log: console.log,
+});
 
 const server = Bun.serve({
   port: env.PORT,

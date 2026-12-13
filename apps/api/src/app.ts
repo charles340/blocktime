@@ -3,6 +3,7 @@ import { requireUser, sameOrigin } from './auth/middleware';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Database } from './db/client';
 import { createRouter } from './http';
+import { requestLog } from './logging';
 import { openApiInfo } from './openapi';
 import type { Fetcher } from './outbound';
 import { accountRoutes } from './routes/account';
@@ -29,6 +30,8 @@ export type AppDeps = {
   fetcher?: Fetcher;
   /** Directory with the built web app. Without it only the API is served. */
   webDist?: string;
+  /** Gets one line per request. Without it nothing is logged. */
+  log?: (line: string) => void;
 };
 
 export function createApp({
@@ -38,8 +41,11 @@ export function createApp({
   auth = { mode: 'local' },
   fetcher = fetch,
   webDist,
+  log,
 }: AppDeps) {
   const app = createRouter();
+
+  if (log) app.use('*', requestLog(log));
 
   app.use(
     '*',
