@@ -13,6 +13,7 @@ import { healthRoutes } from './routes/health';
 import { totalsRoutes } from './routes/totals';
 import { weatherRoutes } from './routes/weather';
 import { createWeatherService, type WeatherService } from './weather/service';
+import { serveWebApp } from './web';
 
 export type AppDeps = {
   db: Database;
@@ -24,6 +25,8 @@ export type AppDeps = {
   auth?: AuthConfig;
   /** Used to reach the sign-in providers. Tests pass a stand-in. */
   fetcher?: Fetcher;
+  /** Directory with the built web app. Without it only the API is served. */
+  webDist?: string;
 };
 
 export function createApp({
@@ -32,6 +35,7 @@ export function createApp({
   weather = createWeatherService(),
   auth = { mode: 'local' },
   fetcher = fetch,
+  webDist,
 }: AppDeps) {
   const app = createRouter();
 
@@ -50,6 +54,9 @@ export function createApp({
   app.route('/api', currencyRoutes(db, now));
   app.route('/api', exportRoutes(db, now));
   app.route('/api', weatherRoutes(weather));
+
+  app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+  if (webDist) app.on(['GET', 'HEAD'], '*', serveWebApp(webDist));
 
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.onError((err, c) => {

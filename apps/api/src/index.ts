@@ -1,22 +1,36 @@
+import { join } from 'node:path';
 import { createApp } from './app';
 import { authConfigFromEnv, type AuthConfig } from './auth/config';
 import { openDatabase } from './db/client';
 import { env } from './env';
 import { UPSTREAM_TIMEOUT_MS } from './weather/upstream';
 
+// A setup mistake gets its message and an exit, as a stack trace is noise.
+function refuseToStart(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
 let auth: AuthConfig;
 try {
   auth = authConfigFromEnv(env);
 } catch (err) {
-  // A setup mistake, so the message is enough and a stack trace is noise.
-  console.error(err instanceof Error ? err.message : err);
-  process.exit(1);
+  refuseToStart(err instanceof Error ? err.message : String(err));
+}
+
+if (
+  env.WEB_DIST &&
+  !(await Bun.file(join(env.WEB_DIST, 'index.html')).exists())
+) {
+  refuseToStart(
+    `WEB_DIST is ${env.WEB_DIST}, but there is no index.html in it. Build the web app first (bun run build in apps/web).`,
+  );
 }
 
 const { db } = await openDatabase(
   env.DATABASE_URL ? { url: env.DATABASE_URL } : { dataDir: env.PGLITE_DIR },
 );
-const app = createApp({ db, auth });
+const app = createApp({ db, auth, webDist: env.WEB_DIST });
 
 // Bun serves a default export of this shape and prints the URL itself.
 export default {

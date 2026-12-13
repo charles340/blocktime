@@ -14,6 +14,10 @@ const schema = z.object({
   // DATABASE_URL is not set.
   PGLITE_DIR: z.string().min(1).default('.pglite'),
 
+  // Directory with the built web app (apps/web/dist). When set, the API
+  // serves it too, so one process is the whole site.
+  WEB_DIST: optional,
+
   // Sign-in. See auth/config.ts for how these combine.
   AUTH_DISABLED: z
     .enum(['true', 'false'])
