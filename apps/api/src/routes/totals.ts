@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { and, asc, count, eq, gte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, max, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Database } from '../db/client';
 import { aircraft, flights } from '../db/schema';
@@ -34,6 +34,10 @@ const TotalsSchema = z
         type: z.string(),
         flights: z.number().int(),
         totalMinutes: z.number().int(),
+        picMinutes: z.number().int(),
+        lastFlown: z.iso.date().openapi({
+          description: 'UTC date of the latest flight in the type',
+        }),
       }),
     ),
   })
@@ -57,14 +61,13 @@ function total(column: AnyPgColumn, where?: SQL) {
 
 const block = flights.totalMinutes;
 
+// Instructors log their instruction time as PIC as well.
+const isPic = sql`${flights.pilotFunction} in ('pic', 'instructor')`;
+
 const periodColumns = {
   flights: count(),
   totalMinutes: total(block),
-  // Instructors log their instruction time as PIC as well.
-  picMinutes: total(
-    block,
-    sql`${flights.pilotFunction} in ('pic', 'instructor')`,
-  ),
+  picMinutes: total(block, isPic),
   copilotMinutes: total(block, sql`${flights.pilotFunction} = 'copilot'`),
   dualMinutes: total(block, sql`${flights.pilotFunction} = 'dual'`),
   instructorMinutes: total(block, sql`${flights.pilotFunction} = 'instructor'`),
@@ -108,6 +111,8 @@ export function totalsRoutes(db: Database, now: () => Date) {
         type: aircraft.type,
         flights: count(),
         totalMinutes: total(block),
+        picMinutes: total(block, isPic),
+        lastFlown: max(flights.offBlock),
       })
       .from(flights)
       .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id))
@@ -120,7 +125,10 @@ export function totalsRoutes(db: Database, now: () => Date) {
         allTime: await period(ownerId),
         last12Months: await period(ownerId, yearAgo),
         last90Days: await period(ownerId, ninetyDaysAgo),
-        byType,
+        byType: byType.map(({ lastFlown, ...row }) => ({
+          ...row,
+          lastFlown: lastFlown!.toISOString().slice(0, 10),
+        })),
       },
       200,
     );

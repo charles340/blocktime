@@ -999,6 +999,12 @@ export interface components {
                 type: string;
                 flights: number;
                 totalMinutes: number;
+                picMinutes: number;
+                /**
+                 * Format: date
+                 * @description UTC date of the latest flight in the type
+                 */
+                lastFlown: string;
             }[];
         };
         PeriodTotals: {

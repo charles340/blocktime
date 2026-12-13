@@ -366,12 +366,22 @@
                 },
                 "totalMinutes": {
                   "type": "integer"
+                },
+                "picMinutes": {
+                  "type": "integer"
+                },
+                "lastFlown": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "UTC date of the latest flight in the type"
                 }
               },
               "required": [
                 "type",
                 "flights",
-                "totalMinutes"
+                "totalMinutes",
+                "picMinutes",
+                "lastFlown"
               ]
             }
           }

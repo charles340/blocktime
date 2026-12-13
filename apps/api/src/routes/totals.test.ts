@@ -25,7 +25,13 @@ type Totals = {
   allTime: Period;
   last12Months: Period;
   last90Days: Period;
-  byType: { type: string; flights: number; totalMinutes: number }[];
+  byType: {
+    type: string;
+    flights: number;
+    totalMinutes: number;
+    picMinutes: number;
+    lastFlown: string;
+  }[];
 };
 
 async function getTotals() {
@@ -138,8 +144,20 @@ describe('totals', () => {
       picMinutes: 90,
     });
     expect(totals.byType).toEqual([
-      { type: 'C172', flights: 2, totalMinutes: 180 },
-      { type: 'DA42', flights: 2, totalMinutes: 135 },
+      {
+        type: 'C172',
+        flights: 2,
+        totalMinutes: 180,
+        picMinutes: 120,
+        lastFlown: '2026-01-10',
+      },
+      {
+        type: 'DA42',
+        flights: 2,
+        totalMinutes: 135,
+        picMinutes: 90,
+        lastFlown: '2026-06-02',
+      },
     ]);
   });
 });
