@@ -50,6 +50,12 @@
   }
 }
 
+/* The logbook has a dozen columns, which fit across a landscape page. */
+@page {
+  size: landscape;
+  margin: 12mm;
+}
+
 /*
  * Follows the device setting. Dark pages keep the eyes adapted in a cockpit
  * at night. Text colours stay at 4.5:1 or more against surface. Printing

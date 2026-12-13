@@ -1,7 +1,7 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { api, type Flight } from '../api/client';
+import { api, type Aircraft, type Flight } from '../api/client';
 import { errorMessage } from '../api/errors';
 import { invalidateLogbook } from '../api/invalidate';
 import { Field } from '../components/Field';
@@ -62,6 +62,17 @@ function partial(minutes: number, rules: Ruleset) {
   return minutes === 0 ? '' : formatDuration(minutes, rules);
 }
 
+/** What the printed page is limited to, as it has no filter controls. */
+function describeFilters(filters: Filters, aircraft: Aircraft[]) {
+  const parts = ['Flights'];
+  if (filters.from) parts.push(`from ${filters.from}`);
+  if (filters.to) parts.push(`to ${filters.to}`);
+  const plane = aircraft.find((item) => String(item.id) === filters.aircraftId);
+  if (plane) parts.push(`in ${plane.registration}`);
+  if (filters.q.trim()) parts.push(`matching "${filters.q.trim()}"`);
+  return `${parts.join(' ')}.`;
+}
+
 function sum(flights: Flight[], pick: (flight: Flight) => number) {
   return flights.reduce((total, flight) => total + pick(flight), 0);
 }
@@ -109,7 +120,14 @@ export function LogbookPage() {
   return (
     <>
       <PageHeading title="Logbook">
-        <div className="flex gap-2">
+        <div className="flex gap-2 print:hidden">
+          <button
+            type="button"
+            className={buttonSecondary}
+            onClick={() => window.print()}
+          >
+            Print
+          </button>
           <a
             href={exportUrl(filters, rules)}
             download
@@ -123,7 +141,7 @@ export function LogbookPage() {
         </div>
       </PageHeading>
 
-      <div className="mb-4 flex flex-wrap items-end gap-3">
+      <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
         <div className="w-40">
           <Field label="From">
             {(control) => (
@@ -197,6 +215,12 @@ export function LogbookPage() {
         )}
       </div>
 
+      {filtered && (
+        <p className="mb-3 hidden text-sm print:block">
+          {describeFilters(filters, aircraft.data ?? [])}
+        </p>
+      )}
+
       <div className="space-y-3">
         {remove.error && (
           <Notice tone="error">{errorMessage(remove.error)}</Notice>
@@ -212,7 +236,7 @@ export function LogbookPage() {
               : 'No flights logged yet.'}
           </Notice>
         ) : (
-          <div className={`${card} overflow-x-auto`}>
+          <div className={`${card} overflow-x-auto print:overflow-visible`}>
             <table className="w-full whitespace-nowrap">
               <thead>
                 <tr>
@@ -239,14 +263,14 @@ export function LogbookPage() {
                     </abbr>
                   </th>
                   <th className={tableHead}>Remarks</th>
-                  <th className={tableHead}>
+                  <th className={`${tableHead} print:hidden`}>
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {flights.data.map((flight) => (
-                  <tr key={flight.id}>
+                  <tr key={flight.id} className="print:break-inside-avoid">
                     <td className={`${tableCell} tabular-nums`}>
                       {formatUtcDate(flight.offBlock)}
                     </td>
@@ -290,12 +314,12 @@ export function LogbookPage() {
                       {flight.landingsDay}/{flight.landingsNight}
                     </td>
                     <td
-                      className={`${tableCell} max-w-48 truncate text-ink-muted`}
+                      className={`${tableCell} max-w-48 truncate text-ink-muted print:max-w-none print:whitespace-normal`}
                       title={flight.remarks}
                     >
                       {flight.remarks}
                     </td>
-                    <td className={`${tableCell} text-right`}>
+                    <td className={`${tableCell} text-right print:hidden`}>
                       {confirming === flight.id ? (
                         <span className="inline-flex items-center gap-2">
                           <button
@@ -384,7 +408,8 @@ export function LogbookPage() {
                     {sum(flights.data, (f) => f.landingsDay)}/
                     {sum(flights.data, (f) => f.landingsNight)}
                   </td>
-                  <td className={tableCell} colSpan={2} />
+                  <td className={tableCell} />
+                  <td className={`${tableCell} print:hidden`} />
                 </tr>
               </tfoot>
             </table>

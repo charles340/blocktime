@@ -12,7 +12,7 @@ const links = [
 export function Layout() {
   return (
     <>
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-line bg-surface print:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
           <span className="text-lg font-semibold tracking-tight">
             Blocktime
@@ -43,7 +43,7 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 print:max-w-none print:p-0">
         <Outlet />
       </main>
     </>

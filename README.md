@@ -12,7 +12,8 @@ PGlite files.
   instrument time, cross-country time, day and night landings, and
   instrument approaches and holds.
 - Lists the logbook with sums under the columns, filtered by dates, aircraft
-  or text found in the airports, aircraft, PIC name and remarks.
+  or text found in the airports, aircraft, PIC name and remarks, and prints
+  it on landscape pages.
 - Works out night time for a flight from the sun along the route, on
   request in the flight form, and whether the landing was a night landing.
 - Adds up time, landings, approaches and holds for all time and for the last
