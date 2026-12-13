@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          # The packageManager field names the Bun version.
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+
+      - run: bun run lint
+      - run: bun run format:check
+      - run: bun run typecheck
+
+      - name: Tests
+        run: bun run test
+      - name: API tests through the Postgres client
+        working-directory: apps/api
+        run: bun run test:postgres
+
+      # The web client's types come from openapi.json, which comes from the
+      # route definitions. Both are committed, so they have to match.
+      - name: Generated API files are up to date
+        run: |
+          (cd apps/api && bun run openapi)
+          (cd apps/web && bun run api:types)
+          git diff --exit-code -- apps/api/openapi.json apps/web/src/api/schema.d.ts
+
+      - name: Build the web app
+        run: bun run build
