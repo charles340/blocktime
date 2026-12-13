@@ -77,5 +77,7 @@ describe('a Postgres server by URL', () => {
     } finally {
       await server.stop();
     }
-  });
+    // Starting a server and migrating it twice took just over the default
+    // five seconds on the CI runners.
+  }, 30_000);
 });
