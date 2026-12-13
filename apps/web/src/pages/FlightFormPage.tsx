@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   api,
   type Aircraft,
@@ -67,17 +67,19 @@ function initialValues(
   flight: Flight | undefined,
   aircraft: Aircraft[],
   rules: Ruleset,
+  template?: Flight,
 ): Values {
   if (!flight) {
+    // A new flight, empty or with what stays the same from an earlier one.
     return {
       date: formatUtcDate(new Date().toISOString()),
       off: '',
       on: '',
-      aircraftId: String(aircraft[0]?.id ?? ''),
-      departure: '',
-      arrival: '',
-      pilotFunction: 'pic',
-      picName: 'Self',
+      aircraftId: String(template?.aircraft.id ?? aircraft[0]?.id ?? ''),
+      departure: template?.departure ?? '',
+      arrival: template?.arrival ?? '',
+      pilotFunction: template?.pilotFunction ?? 'pic',
+      picName: template?.picName ?? 'Self',
       nightMinutes: '',
       ifrMinutes: '',
       instrumentMinutes: '',
@@ -121,16 +123,20 @@ function blockTimes(values: Values) {
 
 type FormProps = {
   flight?: Flight;
+  /** An earlier flight to start a new one from. */
+  template?: Flight;
   aircraft: Aircraft[];
 };
 
-function FlightForm({ flight, aircraft }: FormProps) {
+function FlightForm({ flight, template, aircraft }: FormProps) {
   const { rules } = useRules();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // What the form opened with. Decimal hours round to six minutes, so an
   // untouched duration is sent back as stored and not as the text reads.
-  const [initial] = useState(() => initialValues(flight, aircraft, rules));
+  const [initial] = useState(() =>
+    initialValues(flight, aircraft, rules, template),
+  );
   const [values, setValues] = useState(initial);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   // The night time last worked out from the route, kept exact in minutes for
@@ -499,20 +505,24 @@ function FlightForm({ flight, aircraft }: FormProps) {
 
 export function FlightFormPage() {
   const { id } = useParams();
+  const [search] = useSearchParams();
   const editing = id !== undefined;
+  // Log again: a new flight that starts from the one with this id.
+  const from = editing ? null : search.get('from');
+  const sourceId = editing ? id : from;
 
   const aircraft = api.useQuery('get', '/api/aircraft');
   const flight = api.useQuery(
     'get',
     '/api/flights/{id}',
-    { params: { path: { id: Number(id) } } },
+    { params: { path: { id: Number(sourceId) } } },
     // Read once: a refetch must not replace what is being typed.
-    { enabled: editing, staleTime: Infinity, gcTime: 0 },
+    { enabled: sourceId !== null, staleTime: Infinity, gcTime: 0 },
   );
 
   const title = editing ? 'Edit flight' : 'Log a flight';
 
-  if (aircraft.isError || (editing && flight.isError)) {
+  if (aircraft.isError || (sourceId !== null && flight.isError)) {
     return (
       <>
         <PageHeading title={title} />
@@ -522,7 +532,7 @@ export function FlightFormPage() {
       </>
     );
   }
-  if (aircraft.isPending || (editing && flight.isPending)) {
+  if (aircraft.isPending || (sourceId !== null && flight.isPending)) {
     return (
       <>
         <PageHeading title={title} />
@@ -549,8 +559,9 @@ export function FlightFormPage() {
     <>
       <PageHeading title={title} />
       <FlightForm
-        key={flight.data?.id ?? 'new'}
+        key={`${editing ? 'edit' : 'new'}-${flight.data?.id ?? ''}`}
         flight={editing ? flight.data : undefined}
+        template={editing ? undefined : flight.data}
         aircraft={aircraft.data}
       />
     </>

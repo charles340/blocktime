@@ -299,6 +299,12 @@ export function LogbookPage() {
                           >
                             Edit
                           </Link>
+                          <Link
+                            to={`/flights/new?from=${flight.id}`}
+                            className={linkButton}
+                          >
+                            Log again
+                          </Link>
                           <button
                             type="button"
                             className={linkButton}
