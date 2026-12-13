@@ -188,6 +188,8 @@ function TotalsSection() {
                   <th className={tableHead}>Type</th>
                   <th className={numericHead}>Flights</th>
                   <th className={numericHead}>Total time</th>
+                  <th className={numericHead}>PIC</th>
+                  <th className={numericHead}>Last flown</th>
                 </tr>
               </thead>
               <tbody>
@@ -198,6 +200,10 @@ function TotalsSection() {
                     <td className={numeric}>
                       {formatDuration(row.totalMinutes, rules)}
                     </td>
+                    <td className={numeric}>
+                      {formatDuration(row.picMinutes, rules)}
+                    </td>
+                    <td className={numeric}>{row.lastFlown}</td>
                   </tr>
                 ))}
               </tbody>
