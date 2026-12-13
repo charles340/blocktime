@@ -578,7 +578,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Recent experience for carrying passengers, under EASA FCL.060(b) or FAA 14 CFR 61.57(a) and (b). Dates are UTC. */
+        /** @description Recent experience for carrying passengers, under EASA FCL.060(b) or FAA 14 CFR 61.57(a) and (b), and under FAA rules for instrument flight, 61.57(c). Dates are UTC. */
         get: {
             parameters: {
                 query?: {
@@ -1062,7 +1062,31 @@ export interface components {
                     validUntil: string | null;
                 };
             }[];
+            instrument: components["schemas"]["InstrumentCurrency"];
         };
+        /** @description FAA 14 CFR 61.57(c) in aeroplanes. Null under EASA rules and when no approaches or holds are logged. */
+        InstrumentCurrency: {
+            /**
+             * Format: date
+             * @description First day of the six calendar months before this one
+             */
+            since: string;
+            approaches: number;
+            holds: number;
+            requiredApproaches: number;
+            requiredHolds: number;
+            current: boolean;
+            /**
+             * Format: date
+             * @description Last day of currency from the logged flights, in the past when it has lapsed, and null when it was never met
+             */
+            validUntil: string | null;
+            /**
+             * Format: date
+             * @description Last day the missing experience can be flown with a safety pilot, after which an instrument proficiency check is needed
+             */
+            regainBy: string | null;
+        } | null;
         ImportResult: {
             imported: number;
             /** @description Flights already in the logbook, with the same aircraft and off-block time */

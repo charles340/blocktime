@@ -40,6 +40,7 @@ type Body = {
   rules: string;
   requiredNightLandings: number;
   groups: unknown[];
+  instrument: unknown;
 };
 
 describe('currency', () => {
@@ -52,6 +53,7 @@ describe('currency', () => {
       requiredLandings: 3,
       requiredNightLandings: 1,
       groups: [],
+      instrument: null,
     });
   });
 
@@ -112,6 +114,52 @@ describe('currency', () => {
         night: { current: false, validUntil: null },
       },
     ]);
+    // No approaches or holds are logged yet.
+    expect(body.instrument).toBeNull();
+  });
+
+  test('FAA rules add instrument currency from approaches and holds', async () => {
+    await t.send('POST', '/api/aircraft', {
+      registration: 'D-KTMG',
+      type: 'SF25',
+      class: 'tmg',
+    });
+    const instrument = (
+      aircraftId: number,
+      date: string,
+      approaches: number,
+      holds = 0,
+    ) =>
+      t.send('POST', '/api/flights', {
+        ...flight(aircraftId, date, 1),
+        instrumentMinutes: 45,
+        approaches,
+        holds,
+      });
+    await instrument(2, '2026-04-10', 4, 1);
+    await instrument(1, '2026-05-20', 2);
+    // The motor glider does not count towards it.
+    await instrument(4, '2026-06-10', 4, 1);
+
+    const faa = (await (
+      await t.send('GET', '/api/currency?rules=faa')
+    ).json()) as Body;
+    expect(faa.instrument).toEqual({
+      since: '2025-12-01',
+      approaches: 6,
+      holds: 1,
+      requiredApproaches: 6,
+      requiredHolds: 1,
+      current: true,
+      // The sixth approach and the hold were flown in April.
+      validUntil: '2026-10-31',
+      regainBy: '2027-04-30',
+    });
+
+    const easa = (await (
+      await t.send('GET', '/api/currency?rules=easa')
+    ).json()) as Body;
+    expect(easa.instrument).toBeNull();
   });
 
   test('rejects an unknown ruleset', async () => {

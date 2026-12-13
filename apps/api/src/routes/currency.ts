@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { and, asc, eq, gte } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, ne, or } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { aircraft, flights } from '../db/schema';
 import { createRouter, ErrorSchema, json } from '../http';
@@ -14,11 +14,37 @@ import {
   type CurrencyGroup,
   type LandingEntry,
 } from '../logbook/currency';
+import {
+  instrumentCurrency,
+  REQUIRED_APPROACHES,
+  REQUIRED_HOLDS,
+} from '../logbook/instrument-currency';
 
 const Status = z.object({
   current: z.boolean(),
   validUntil: z.iso.date().nullable(),
 });
+
+const InstrumentSchema = z
+  .object({
+    since: z.iso.date().openapi({
+      description: 'First day of the six calendar months before this one',
+    }),
+    approaches: z.number().int(),
+    holds: z.number().int(),
+    requiredApproaches: z.number().int(),
+    requiredHolds: z.number().int(),
+    current: z.boolean(),
+    validUntil: z.iso.date().nullable().openapi({
+      description:
+        'Last day of currency from the logged flights, in the past when it has lapsed, and null when it was never met',
+    }),
+    regainBy: z.iso.date().nullable().openapi({
+      description:
+        'Last day the missing experience can be flown with a safety pilot, after which an instrument proficiency check is needed',
+    }),
+  })
+  .openapi('InstrumentCurrency');
 
 const CurrencySchema = z
   .object({
@@ -39,6 +65,10 @@ const CurrencySchema = z
         night: Status,
       }),
     ),
+    instrument: InstrumentSchema.nullable().openapi({
+      description:
+        'FAA 14 CFR 61.57(c) in aeroplanes. Null under EASA rules and when no approaches or holds are logged.',
+    }),
   })
   .openapi('Currency');
 
@@ -47,7 +77,7 @@ const currency = createRoute({
   path: '/currency',
   tags: ['logbook'],
   description:
-    'Recent experience for carrying passengers, under EASA FCL.060(b) or FAA 14 CFR 61.57(a) and (b). Dates are UTC.',
+    'Recent experience for carrying passengers, under EASA FCL.060(b) or FAA 14 CFR 61.57(a) and (b), and under FAA rules for instrument flight, 61.57(c). Dates are UTC.',
   request: {
     query: z.object({
       rules: z.enum(RULESETS).default('easa'),
@@ -101,6 +131,43 @@ export function currencyRoutes(db: Database, now: () => Date) {
       });
     }
 
+    // Gliders have their own instrument rules in 61.57(c), so touring motor
+    // gliders are left out. Older flights matter too: they show when currency
+    // lapsed and whether it can still be regained without a check.
+    const instrumentFlights =
+      rules === 'faa'
+        ? await db
+            .select({
+              offBlock: flights.offBlock,
+              approaches: flights.approaches,
+              holds: flights.holds,
+            })
+            .from(flights)
+            .innerJoin(aircraft, eq(flights.aircraftId, aircraft.id))
+            .where(
+              and(
+                eq(flights.ownerId, ownerId),
+                ne(aircraft.class, 'tmg'),
+                or(gt(flights.approaches, 0), gt(flights.holds, 0)),
+              ),
+            )
+        : [];
+    const instrument =
+      instrumentFlights.length === 0
+        ? null
+        : {
+            ...instrumentCurrency(
+              instrumentFlights.map((row) => ({
+                date: row.offBlock.toISOString().slice(0, 10),
+                approaches: row.approaches,
+                holds: row.holds,
+              })),
+              today,
+            ),
+            requiredApproaches: REQUIRED_APPROACHES,
+            requiredHolds: REQUIRED_HOLDS,
+          };
+
     return c.json(
       {
         rules,
@@ -112,6 +179,7 @@ export function currencyRoutes(db: Database, now: () => Date) {
           group,
           ...passengerCurrency(entries, today, rules),
         })),
+        instrument,
       },
       200,
     );

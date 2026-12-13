@@ -572,6 +572,9 @@
                 "night"
               ]
             }
+          },
+          "instrument": {
+            "$ref": "#/components/schemas/InstrumentCurrency"
           }
         },
         "required": [
@@ -580,8 +583,64 @@
           "windowDays",
           "requiredLandings",
           "requiredNightLandings",
-          "groups"
+          "groups",
+          "instrument"
         ]
+      },
+      "InstrumentCurrency": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the six calendar months before this one"
+          },
+          "approaches": {
+            "type": "integer"
+          },
+          "holds": {
+            "type": "integer"
+          },
+          "requiredApproaches": {
+            "type": "integer"
+          },
+          "requiredHolds": {
+            "type": "integer"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "validUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day of currency from the logged flights, in the past when it has lapsed, and null when it was never met"
+          },
+          "regainBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day the missing experience can be flown with a safety pilot, after which an instrument proficiency check is needed"
+          }
+        },
+        "required": [
+          "since",
+          "approaches",
+          "holds",
+          "requiredApproaches",
+          "requiredHolds",
+          "current",
+          "validUntil",
+          "regainBy"
+        ],
+        "description": "FAA 14 CFR 61.57(c) in aeroplanes. Null under EASA rules and when no approaches or holds are logged."
       },
       "ImportResult": {
         "type": "object",
@@ -1548,7 +1607,7 @@
         "tags": [
           "logbook"
         ],
-        "description": "Recent experience for carrying passengers, under EASA FCL.060(b) or FAA 14 CFR 61.57(a) and (b). Dates are UTC.",
+        "description": "Recent experience for carrying passengers, under EASA FCL.060(b) or FAA 14 CFR 61.57(a) and (b), and under FAA rules for instrument flight, 61.57(c). Dates are UTC.",
         "parameters": [
           {
             "schema": {
