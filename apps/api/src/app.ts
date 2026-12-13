@@ -59,7 +59,7 @@ export function createApp({
   );
 
   // Open to anyone: the health check and the API description.
-  app.route('/api', healthRoutes());
+  app.route('/api', healthRoutes(db));
   app.doc31('/api/openapi.json', openApiInfo);
 
   if (auth.mode === 'oauth') app.use('/api/*', sameOrigin(auth.origin));

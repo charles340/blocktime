@@ -7,6 +7,29 @@
   },
   "components": {
     "schemas": {
+      "Readiness": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "database"
+        ]
+      },
       "Session": {
         "type": "object",
         "properties": {
@@ -932,6 +955,7 @@
         "tags": [
           "meta"
         ],
+        "description": "Answers while the process runs, without touching the database. Use it to decide whether to restart the process.",
         "responses": {
           "200": {
             "description": "The API is running",
@@ -950,6 +974,36 @@
                   "required": [
                     "status"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ready": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "description": "Also checks that the database answers. Use it to decide whether to send traffic to this process.",
+        "responses": {
+          "200": {
+            "description": "The API can serve requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database did not answer in time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
                 }
               }
             }
