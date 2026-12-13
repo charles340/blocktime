@@ -36,6 +36,8 @@ function totalRows(rules: Ruleset): Row[] {
     { label: 'Multi-engine', value: time('multiEngineMinutes') },
     { label: 'Day landings', value: count('landingsDay') },
     { label: 'Night landings', value: count('landingsNight') },
+    { label: 'Approaches', value: count('approaches') },
+    { label: 'Holds', value: count('holds') },
   ];
 }
 
