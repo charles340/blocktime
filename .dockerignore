@@ -1,0 +1,9 @@
+# Keeps local installs, builds, data and secrets out of the build context.
+**/node_modules
+**/dist
+**/coverage
+**/.pglite*
+**/.env*
+**/*.log
+.git
+.claude
