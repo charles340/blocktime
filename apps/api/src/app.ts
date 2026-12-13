@@ -1,5 +1,6 @@
 import type { AuthConfig } from './auth/config';
 import { requireUser, sameOrigin } from './auth/middleware';
+import { secureHeaders } from 'hono/secure-headers';
 import type { Database } from './db/client';
 import { createRouter } from './http';
 import { openApiInfo } from './openapi';
@@ -38,6 +39,24 @@ export function createApp({
   webDist,
 }: AppDeps) {
   const app = createRouter();
+
+  app.use(
+    '*',
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        // Account pictures come from the sign-in provider.
+        imgSrc: ["'self'", 'https:', 'data:'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+      // Not the no-referrer default: under it a browser sends Origin: null
+      // with a plain form POST, and sameOrigin() refuses that.
+      referrerPolicy: 'same-origin',
+    }),
+  );
 
   // Open to anyone: the health check and the API description.
   app.route('/api', healthRoutes());
