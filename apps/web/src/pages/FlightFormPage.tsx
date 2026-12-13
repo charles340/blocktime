@@ -13,7 +13,13 @@ import { AirportWeather } from '../components/AirportWeather';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
 import { PageHeading } from '../components/PageHeading';
-import { buttonPrimary, buttonSecondary, card, input } from '../components/ui';
+import {
+  buttonPrimary,
+  buttonSecondary,
+  card,
+  input,
+  linkButton,
+} from '../components/ui';
 import {
   fitToBlock,
   formatDuration,
@@ -127,6 +133,29 @@ function FlightForm({ flight, aircraft }: FormProps) {
   const [initial] = useState(() => initialValues(flight, aircraft, rules));
   const [values, setValues] = useState(initial);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+  // The night time last worked out from the route, kept exact in minutes for
+  // the same reason as the initial values.
+  const [routeNight, setRouteNight] = useState<{
+    text: string;
+    minutes: number;
+  } | null>(null);
+  const nightLookup = api.useMutation('get', '/api/night', {
+    onSuccess: ({ nightMinutes, landingAtNight }) => {
+      const text = durationText(nightMinutes, rules);
+      setRouteNight({ text, minutes: nightMinutes });
+      setValues((current) => {
+        const next = { ...current, nightMinutes: text };
+        const landings =
+          Number(current.landingsDay || 0) + Number(current.landingsNight || 0);
+        // With a single landing it is clear which column it belongs in.
+        if (landings === 1) {
+          next.landingsDay = landingAtNight ? '0' : '1';
+          next.landingsNight = landingAtNight ? '1' : '0';
+        }
+        return next;
+      });
+    },
+  });
 
   const options = {
     onSuccess: async () => {
@@ -153,8 +182,36 @@ function FlightForm({ flight, aircraft }: FormProps) {
   }
 
   function minutesFor(field: DurationField) {
+    if (
+      field === 'nightMinutes' &&
+      routeNight &&
+      values.nightMinutes === routeNight.text
+    ) {
+      return routeNight.minutes;
+    }
     if (flight && values[field] === initial[field]) return flight[field];
     return parseDuration(values[field]);
+  }
+
+  const airportCode = /^[A-Za-z0-9]{3,4}$/;
+  const canWorkOutNight =
+    block !== null &&
+    airportCode.test(values.departure.trim()) &&
+    airportCode.test(values.arrival.trim());
+
+  function workOutNight() {
+    if (!block) return;
+    nightLookup.mutate({
+      params: {
+        query: {
+          departure: values.departure.trim(),
+          arrival: values.arrival.trim(),
+          offBlock: block.off.toISOString(),
+          onBlock: block.on.toISOString(),
+          rules,
+        },
+      },
+    });
   }
 
   function submit(event: FormEvent) {
@@ -343,7 +400,32 @@ function FlightForm({ flight, aircraft }: FormProps) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {duration('nightMinutes', 'Night')}
+        <div>
+          {duration('nightMinutes', 'Night')}
+          <button
+            type="button"
+            className={`${linkButton} mt-1 disabled:no-underline disabled:opacity-50`}
+            disabled={!canWorkOutNight || nightLookup.isPending}
+            onClick={workOutNight}
+          >
+            {nightLookup.isPending
+              ? 'Working out...'
+              : 'Work out from the route'}
+          </button>
+          {nightLookup.isError && (
+            <p className="mt-1 text-xs text-red-700">
+              {errorMessage(nightLookup.error)}
+            </p>
+          )}
+          {nightLookup.isSuccess && (
+            <p className="mt-1 text-xs text-slate-500">
+              {nightLookup.data.landingAtNight
+                ? 'The landing was at night'
+                : 'The landing was by day'}
+              {rules === 'faa' ? ' for passenger currency.' : '.'}
+            </p>
+          )}
+        </div>
         {duration('ifrMinutes', 'IFR', 'Flown under IFR (EASA column)')}
         {duration(
           'instrumentMinutes',
