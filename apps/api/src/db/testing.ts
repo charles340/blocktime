@@ -1,4 +1,5 @@
 import { createServer } from 'node:net';
+import { SQL } from 'bun';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { openDatabase, type DatabaseHandle } from './client';
@@ -48,11 +49,53 @@ export async function servePostgres() {
 }
 
 /**
- * A fresh database for one test. With TEST_POSTGRES_CLIENT set it is reached
- * through the Postgres client, as in a hosted deployment; otherwise PGlite
- * is used in process.
+ * Creates a database with a random name on a real Postgres server for one
+ * test, and drops it again on close. The URL needs a user that may create
+ * databases.
+ */
+export async function createServerDatabase(serverUrl: string) {
+  const name = `blocktime_test_${crypto.randomUUID().replaceAll('-', '')}`;
+  const admin = async (statement: string) => {
+    const client = new SQL({ url: serverUrl, prepare: false });
+    try {
+      await client.unsafe(statement);
+    } finally {
+      await client.close();
+    }
+  };
+
+  await admin(`create database ${name}`);
+  const url = new URL(serverUrl);
+  url.pathname = `/${name}`;
+  return {
+    url: url.toString(),
+    // Force, in case a test left a connection open.
+    drop: () => admin(`drop database if exists ${name} with (force)`),
+  };
+}
+
+/**
+ * A fresh database for one test, in one of three ways:
+ *
+ * - TEST_DATABASE_URL set: a new database on that Postgres server.
+ * - TEST_POSTGRES_CLIENT set: PGlite behind the Postgres wire protocol, so
+ *   the hosted code path runs without a server installed.
+ * - neither: PGlite in process.
  */
 export async function openTestDatabase(): Promise<DatabaseHandle> {
+  const serverUrl = process.env.TEST_DATABASE_URL;
+  if (serverUrl) {
+    const database = await createServerDatabase(serverUrl);
+    const { db, close } = await openDatabase({ url: database.url });
+    return {
+      db,
+      async close() {
+        await close();
+        await database.drop();
+      },
+    };
+  }
+
   if (!process.env.TEST_POSTGRES_CLIENT) return openDatabase();
 
   const server = await servePostgres();
