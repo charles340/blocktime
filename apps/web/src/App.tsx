@@ -4,6 +4,7 @@ import { api } from './api/client';
 import { errorMessage } from './api/errors';
 import { Notice } from './components/Notice';
 import { Layout } from './Layout';
+import { AccountPage } from './pages/AccountPage';
 import { AircraftPage } from './pages/AircraftPage';
 import { FlightFormPage } from './pages/FlightFormPage';
 import { LogbookPage } from './pages/LogbookPage';
@@ -47,6 +48,7 @@ export function App() {
             <Route path="aircraft" element={<AircraftPage />} />
             <Route path="totals" element={<TotalsPage />} />
             <Route path="weather" element={<WeatherPage />} />
+            <Route path="account" element={<AccountPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
