@@ -382,3 +382,90 @@ describe('without sign-in', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('deleting an account', () => {
+  const flightOn = (aircraftId: number) => ({
+    aircraftId,
+    departure: 'LDZA',
+    arrival: 'LDZD',
+    offBlock: '2026-05-02T08:00:00Z',
+    onBlock: '2026-05-02T09:00:00Z',
+    pilotFunction: 'pic',
+    picName: 'Self',
+    landingsDay: 1,
+  });
+
+  async function addLogbook(cookie: string) {
+    const created = await request('POST', '/api/aircraft', {
+      cookie,
+      body: { registration: '9A-DEL', type: 'PA28', class: 'sep' },
+    });
+    const { id } = (await created.json()) as { id: number };
+    await request('POST', '/api/flights', { cookie, body: flightOn(id) });
+  }
+
+  test('removes the pilot, their logbook and their sessions', async () => {
+    const cora = (await signIn('google', 'code-google')).cookie;
+    const ben = (await signIn('github', 'code-ben')).cookie;
+    await addLogbook(cora);
+    await addLogbook(ben);
+    const benFlightsBefore = await (
+      await request('GET', '/api/flights', { cookie: ben })
+    ).json();
+
+    const before = await request('GET', '/api/flights', { cookie: cora });
+    expect(await before.json()).toHaveLength(1);
+
+    const res = await request('DELETE', '/api/account', { cookie: cora });
+    expect(res.status).toBe(204);
+    expect(res.headers.getSetCookie().join()).toContain('blocktime_session=;');
+
+    const after = await request('GET', '/api/flights', { cookie: cora });
+    expect(after.status).toBe(401);
+
+    // Signing in again starts a new, empty account.
+    const again = (await signIn('google', 'code-google')).cookie;
+    const flights = await request('GET', '/api/flights', { cookie: again });
+    expect(await flights.json()).toEqual([]);
+
+    // Nobody else loses anything.
+    const benFlights = await request('GET', '/api/flights', { cookie: ben });
+    expect(await benFlights.json()).toEqual(benFlightsBefore);
+  });
+
+  test('needs a session', async () => {
+    const res = await request('DELETE', '/api/account');
+    expect(res.status).toBe(401);
+  });
+
+  test('is refused from another site', async () => {
+    const ben = (await signIn('github', 'code-ben')).cookie;
+    const res = await request('DELETE', '/api/account', {
+      cookie: ben,
+      origin: 'https://elsewhere.test',
+    });
+    expect(res.status).toBe(403);
+    const still = await request('GET', '/api/aircraft', { cookie: ben });
+    expect(still.status).toBe(200);
+  });
+
+  test('without sign-in, empties the local logbook and keeps working', async () => {
+    const local = await createTestApp();
+    try {
+      const created = await local.send('POST', '/api/aircraft', cessna);
+      const { id } = (await created.json()) as { id: number };
+      await local.send('POST', '/api/flights', flightOn(id));
+
+      const res = await local.send('DELETE', '/api/account');
+      expect(res.status).toBe(204);
+
+      expect(await (await local.send('GET', '/api/aircraft')).json()).toEqual(
+        [],
+      );
+      const again = await local.send('POST', '/api/aircraft', cessna);
+      expect(again.status).toBe(201);
+    } finally {
+      await local.close();
+    }
+  });
+});

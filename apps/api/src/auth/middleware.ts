@@ -9,6 +9,11 @@ import { findOrCreateLocalUser, type SessionUser } from './user';
 
 export const SESSION_COOKIE = 'blocktime_session';
 
+/** Cookies get the Secure flag when the site is served over https. */
+export function sessionCookieIsSecure(auth: AuthConfig) {
+  return auth.mode === 'oauth' && auth.origin.startsWith('https://');
+}
+
 export type AuthDeps = {
   auth: AuthConfig;
   db: Database;

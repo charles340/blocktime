@@ -1,6 +1,11 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { currentUser, SESSION_COOKIE, type AuthDeps } from '../auth/middleware';
+import {
+  currentUser,
+  SESSION_COOKIE,
+  sessionCookieIsSecure,
+  type AuthDeps,
+} from '../auth/middleware';
 import {
   authorizationUrl,
   fetchProfile,
@@ -66,7 +71,7 @@ type AuthRouteDeps = AuthDeps & { fetcher: Fetcher };
 
 export function authRoutes(deps: AuthRouteDeps) {
   const { auth, db, now, fetcher } = deps;
-  const secure = auth.mode === 'oauth' && auth.origin.startsWith('https://');
+  const secure = sessionCookieIsSecure(auth);
   const providers =
     auth.mode === 'oauth' ? (Object.keys(auth.providers) as ProviderId[]) : [];
 

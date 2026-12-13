@@ -5,6 +5,7 @@ import type { Database } from './db/client';
 import { createRouter } from './http';
 import { openApiInfo } from './openapi';
 import type { Fetcher } from './outbound';
+import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
 import { aircraftRoutes } from './routes/aircraft';
 import { currencyRoutes } from './routes/currency';
@@ -73,6 +74,7 @@ export function createApp({
   app.route('/api', currencyRoutes(db, now));
   app.route('/api', exportRoutes(db, now));
   app.route('/api', weatherRoutes(weather));
+  app.route('/api', accountRoutes({ auth, db }));
 
   app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
   if (webDist) app.on(['GET', 'HEAD'], '*', serveWebApp(webDist));

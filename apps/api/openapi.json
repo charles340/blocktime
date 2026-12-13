@@ -1660,6 +1660,19 @@
           }
         }
       }
+    },
+    "/api/account": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "description": "Deletes every flight and aircraft of the signed-in pilot, then the account and its sessions. Without sign-in, the local logbook is emptied instead. There is no undo.",
+        "responses": {
+          "204": {
+            "description": "The data is gone"
+          }
+        }
+      }
     }
   },
   "webhooks": {}
