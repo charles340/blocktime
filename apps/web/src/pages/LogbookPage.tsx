@@ -1,5 +1,5 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api, type Flight } from '../api/client';
 import { errorMessage } from '../api/errors';
@@ -25,9 +25,19 @@ import {
 } from '../format';
 import { useRules, type Ruleset } from '../rules';
 
-type Filters = { from: string; to: string; aircraftId: string };
+type Filters = { from: string; to: string; aircraftId: string; q: string };
 
-const NO_FILTERS: Filters = { from: '', to: '', aircraftId: '' };
+const NO_FILTERS: Filters = { from: '', to: '', aircraftId: '', q: '' };
+
+/** The value once it has stopped changing for a moment, as while typing. */
+function useSettled<T>(value: T, delayMs = 300) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return settled;
+}
 
 /** The instrument column an authority's logbook has, and what it is called. */
 const INSTRUMENT_COLUMN = {
@@ -63,6 +73,7 @@ export function LogbookPage() {
   const [confirming, setConfirming] = useState<number | null>(null);
   const instrument = INSTRUMENT_COLUMN[rules];
   const filtered = filters !== NO_FILTERS;
+  const search = useSettled(filters.q.trim());
 
   const aircraft = api.useQuery('get', '/api/aircraft');
   const flights = api.useQuery(
@@ -76,6 +87,7 @@ export function LogbookPage() {
           aircraftId: filters.aircraftId
             ? Number(filters.aircraftId)
             : undefined,
+          q: search || undefined,
         },
       },
     },
@@ -90,7 +102,7 @@ export function LogbookPage() {
 
   function change(patch: Partial<Filters>) {
     const next = { ...filters, ...patch };
-    const empty = !next.from && !next.to && !next.aircraftId;
+    const empty = !next.from && !next.to && !next.aircraftId && !next.q;
     setFilters(empty ? NO_FILTERS : next);
   }
 
@@ -156,6 +168,21 @@ export function LogbookPage() {
                   </option>
                 ))}
               </select>
+            )}
+          </Field>
+        </div>
+        <div className="w-56">
+          <Field label="Search">
+            {(control) => (
+              <input
+                {...control}
+                type="search"
+                className={input}
+                value={filters.q}
+                placeholder="Airport, aircraft, name, remark"
+                maxLength={80}
+                onChange={(e) => change({ q: e.target.value })}
+              />
             )}
           </Field>
         </div>
