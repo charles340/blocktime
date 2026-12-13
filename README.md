@@ -9,13 +9,16 @@ PGlite files.
 
 - Logs flights by block time, off-block to on-block, with the pilot function
   (PIC, co-pilot or SIC, dual received, instructor), night, IFR or
-  instrument time, cross-country time, and day and night landings.
+  instrument time, cross-country time, day and night landings, and
+  instrument approaches and holds.
 - Works out night time for a flight from the sun along the route, on
   request in the flight form, and whether the landing was a night landing.
 - Adds up totals for all time and for the last 90 days and 12 months, and
   per aircraft type with PIC time and the date the type was last flown.
 - Shows recent experience for carrying passengers: EASA FCL.060(b) per class
-  rating, or FAA 14 CFR 61.57(a) and (b) per category and class.
+  rating, or FAA 14 CFR 61.57(a) and (b) per category and class. Under FAA
+  rules it also shows instrument currency, 61.57(c), from the approaches and
+  holds logged in aeroplanes.
 - Shows the latest METAR and TAF for an airport, decoded, with the flight
   category. The flight form shows them for the departure and arrival.
 - Exports the logbook as a CSV file and imports such a file again, from the
@@ -32,9 +35,12 @@ the home screen, where it opens without the browser bars.
 
 It has not been reviewed by EASA, the FAA or any national authority, so keep
 whatever record your licence requires. There are no signatures or
-endorsements. Recency covers only take-offs and landings: IFR recency, flight
-reviews, class rating revalidation and medicals are not tracked. Helicopters,
-seaplanes and tailwheel full-stop landings are not modelled.
+endorsements. Flight reviews, rating revalidation and medicals are not
+tracked. Instrument currency is shown only under FAA rules. It counts
+approaches and holds and takes course tracking to come with them. It does
+not know about instrument proficiency checks, so after a check with fewer
+than six approaches it shows the pilot as not current. Helicopters, seaplanes
+and tailwheel full-stop landings are not modelled.
 
 Worked-out night time assumes a straight great-circle track flown at an even
 pace from off-block to on-block, so taxi time and detours near dusk or dawn
