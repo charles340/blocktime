@@ -4,10 +4,11 @@ import type { Database } from '../db/client';
 import { aircraft, flights } from '../db/schema';
 import { createRouter, ErrorSchema, json } from '../http';
 import { blockMinutes } from '../logbook/block-time';
+import { CSV_COLUMNS, type CsvColumn } from '../logbook/columns';
 import { parseCsv, plainCell } from '../logbook/csv';
 import { parseDuration } from '../logbook/duration';
 import { AircraftInput } from './aircraft';
-import { FlightInput } from './flights';
+import { FlightInput, flightRow, PARTIAL_TIMES } from './flights';
 
 /** A logbook of a few thousand flights is well under a megabyte. */
 export const MAX_IMPORT_BYTES = 4 * 1024 * 1024;
@@ -19,32 +20,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // whole flight.
 const TENTH_SLACK_MINUTES = 3;
 
-// The columns Export CSV writes. Total is not read, as it follows from the
-// block times.
-const COLUMNS = {
-  date: 'Date',
-  registration: 'Registration',
-  type: 'Type',
-  class: 'Class',
-  departure: 'From',
-  offBlock: 'Off block (UTC)',
-  arrival: 'To',
-  onBlock: 'On block (UTC)',
-  pilotFunction: 'Function',
-  picName: 'PIC',
-  nightMinutes: 'Night',
-  ifrMinutes: 'IFR',
-  instrumentMinutes: 'Instrument',
-  crossCountryMinutes: 'Cross-country',
-  landingsDay: 'Day landings',
-  landingsNight: 'Night landings',
-  approaches: 'Approaches',
-  holds: 'Holds',
-  remarks: 'Remarks',
-} as const;
-type Column = keyof typeof COLUMNS;
-
-const REQUIRED: Column[] = [
+// Total is never read, as it follows from the block times.
+const REQUIRED: CsvColumn[] = [
   'date',
   'registration',
   'type',
@@ -56,12 +33,7 @@ const REQUIRED: Column[] = [
   'pilotFunction',
   'picName',
 ];
-const TIMES = [
-  'nightMinutes',
-  'ifrMinutes',
-  'instrumentMinutes',
-  'crossCountryMinutes',
-] as const;
+
 // Counts are 0 when the column is missing, as in files exported before
 // approaches and holds were logged.
 const COUNTS = ['landingsDay', 'landingsNight', 'approaches', 'holds'] as const;
@@ -105,8 +77,8 @@ const importCsv = createRoute({
 });
 
 function columnName(field: PropertyKey | undefined) {
-  return typeof field === 'string' && field in COLUMNS
-    ? COLUMNS[field as Column]
+  return typeof field === 'string' && field in CSV_COLUMNS
+    ? CSV_COLUMNS[field as CsvColumn]
     : 'Row';
 }
 
@@ -121,8 +93,8 @@ function readRows(rows: string[][], header: string[]) {
     const row = i + 2;
     const fail = (field: PropertyKey | undefined, message: string) =>
       issues.push({ path: `row ${row}, ${columnName(field)}`, message });
-    const cell = (column: Column) => {
-      const at = position.get(COLUMNS[column]);
+    const cell = (column: CsvColumn) => {
+      const at = position.get(CSV_COLUMNS[column]);
       return at === undefined ? '' : plainCell(cells[at] ?? '').trim();
     };
 
@@ -142,8 +114,8 @@ function readRows(rows: string[][], header: string[]) {
     if (onBlock <= offBlock) onBlock = new Date(onBlock.getTime() + DAY_MS);
     const total = blockMinutes(offBlock, onBlock);
 
-    const times: Partial<Record<(typeof TIMES)[number], number>> = {};
-    for (const field of TIMES) {
+    const times: Partial<Record<(typeof PARTIAL_TIMES)[number], number>> = {};
+    for (const field of PARTIAL_TIMES) {
       const minutes = parseDuration(cell(field));
       if (minutes === undefined) {
         fail(field, 'Expected a time such as 1:30 or 1.5');
@@ -209,7 +181,7 @@ export function importRoutes(db: Database) {
     if (!header) return c.json({ error: 'The file is empty' }, 400);
 
     const names = new Set(header.map((name) => name.trim()));
-    const missing = REQUIRED.map((column) => COLUMNS[column]).filter(
+    const missing = REQUIRED.map((column) => CSV_COLUMNS[column]).filter(
       (name) => !names.has(name),
     );
     if (missing.length > 0) {
@@ -263,19 +235,11 @@ export function importRoutes(db: Database) {
       const values = [];
       for (const { flight, aircraft: plane } of parsed) {
         const aircraftId = ids.get(plane.registration)!;
-        const offBlock = new Date(flight.offBlock);
-        const onBlock = new Date(flight.onBlock);
-        const key = flightKey(aircraftId, offBlock);
+        const row = flightRow(flight);
+        const key = flightKey(aircraftId, row.offBlock);
         if (seen.has(key)) continue;
         seen.add(key);
-        values.push({
-          ...flight,
-          aircraftId,
-          offBlock,
-          onBlock,
-          totalMinutes: blockMinutes(offBlock, onBlock),
-          ownerId,
-        });
+        values.push({ ...row, aircraftId, ownerId });
       }
       for (let i = 0; i < values.length; i += INSERT_BATCH) {
         await tx.insert(flights).values(values.slice(i, i + INSERT_BATCH));

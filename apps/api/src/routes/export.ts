@@ -3,6 +3,7 @@ import { asc, eq } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { aircraft, flights } from '../db/schema';
 import { createRouter, ErrorSchema, json } from '../http';
+import { CSV_COLUMNS, type CsvColumn } from '../logbook/columns';
 import { toCsv } from '../logbook/csv';
 import { RULESETS } from '../logbook/currency';
 import { formatDuration } from '../logbook/duration';
@@ -14,29 +15,6 @@ const ExportQuery = ListQuery.extend({
       'Times are written as h:mm for easa and as decimal hours for faa',
   }),
 });
-
-const HEADER = [
-  'Date',
-  'Registration',
-  'Type',
-  'Class',
-  'From',
-  'Off block (UTC)',
-  'To',
-  'On block (UTC)',
-  'Total',
-  'Function',
-  'PIC',
-  'Night',
-  'IFR',
-  'Instrument',
-  'Cross-country',
-  'Day landings',
-  'Night landings',
-  'Approaches',
-  'Holds',
-  'Remarks',
-];
 
 const exportCsv = createRoute({
   method: 'get',
@@ -51,6 +29,8 @@ const exportCsv = createRoute({
     400: json(ErrorSchema, 'A filter failed validation'),
   },
 });
+
+const COLUMN_KEYS = Object.keys(CSV_COLUMNS) as CsvColumn[];
 
 /** 2026-05-01 and 08:00 from a timestamp, both in UTC. */
 function utcParts(instant: Date) {
@@ -69,34 +49,37 @@ export function exportRoutes(db: Database, now: () => Date) {
       .orderBy(asc(flights.offBlock), asc(flights.id));
 
     const time = (minutes: number) => formatDuration(minutes, rules);
+    const lines = rows.map((flight): Record<CsvColumn, string | number> => {
+      const off = utcParts(flight.offBlock);
+      const on = utcParts(flight.onBlock);
+      return {
+        date: off.date,
+        registration: flight.aircraft.registration,
+        type: flight.aircraft.type,
+        class: flight.aircraft.class.toUpperCase(),
+        departure: flight.departure,
+        offBlock: off.time,
+        arrival: flight.arrival,
+        onBlock: on.time,
+        total: time(flight.totalMinutes),
+        pilotFunction: flight.pilotFunction,
+        picName: flight.picName,
+        nightMinutes: time(flight.nightMinutes),
+        ifrMinutes: time(flight.ifrMinutes),
+        instrumentMinutes: time(flight.instrumentMinutes),
+        crossCountryMinutes: time(flight.crossCountryMinutes),
+        landingsDay: flight.landingsDay,
+        landingsNight: flight.landingsNight,
+        approaches: flight.approaches,
+        holds: flight.holds,
+        remarks: flight.remarks,
+      };
+    });
+    // Object.values keeps the order the keys were written in, which is the
+    // column order.
     const csv = toCsv([
-      HEADER,
-      ...rows.map((flight) => {
-        const off = utcParts(flight.offBlock);
-        const on = utcParts(flight.onBlock);
-        return [
-          off.date,
-          flight.aircraft.registration,
-          flight.aircraft.type,
-          flight.aircraft.class.toUpperCase(),
-          flight.departure,
-          off.time,
-          flight.arrival,
-          on.time,
-          time(flight.totalMinutes),
-          flight.pilotFunction,
-          flight.picName,
-          time(flight.nightMinutes),
-          time(flight.ifrMinutes),
-          time(flight.instrumentMinutes),
-          time(flight.crossCountryMinutes),
-          flight.landingsDay,
-          flight.landingsNight,
-          flight.approaches,
-          flight.holds,
-          flight.remarks,
-        ];
-      }),
+      Object.values(CSV_COLUMNS),
+      ...lines.map((line) => COLUMN_KEYS.map((column) => line[column])),
     ]);
 
     const filename = `logbook-${utcParts(now()).date}.csv`;

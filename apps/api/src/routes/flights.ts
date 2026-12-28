@@ -31,15 +31,15 @@ export const FlightSchema = z
   .openapi('Flight');
 
 const minutes = z.number().int().min(0).default(0);
+const count = z.number().int().min(0).max(99).default(0);
 
 /** Times that are a part of the block time and so cannot be longer than it. */
-const PARTIAL_TIMES = [
+export const PARTIAL_TIMES = [
   'nightMinutes',
   'ifrMinutes',
   'instrumentMinutes',
   'crossCountryMinutes',
 ] as const;
-const count = z.number().int().min(0).max(99).default(0);
 
 export const FlightInput = z
   .object({
@@ -246,6 +246,18 @@ export function flightFilter(
   );
 }
 
+/** The validated input as the columns of a flights row. */
+export function flightRow(input: z.infer<typeof FlightInput>) {
+  const offBlock = new Date(input.offBlock);
+  const onBlock = new Date(input.onBlock);
+  return {
+    ...input,
+    offBlock,
+    onBlock,
+    totalMinutes: blockMinutes(offBlock, onBlock),
+  };
+}
+
 export function flightRoutes(db: Database) {
   const selectFlights = () =>
     db
@@ -269,17 +281,6 @@ export function flightRoutes(db: Database) {
     return row !== undefined;
   }
 
-  function toRow(input: z.infer<typeof FlightInput>) {
-    const offBlock = new Date(input.offBlock);
-    const onBlock = new Date(input.onBlock);
-    return {
-      ...input,
-      offBlock,
-      onBlock,
-      totalMinutes: blockMinutes(offBlock, onBlock),
-    };
-  }
-
   return createRouter()
     .openapi(list, async (c) => {
       const rows = await selectFlights()
@@ -295,7 +296,7 @@ export function flightRoutes(db: Database) {
       }
       const [inserted] = await db
         .insert(flights)
-        .values({ ...toRow(input), ownerId })
+        .values({ ...flightRow(input), ownerId })
         .returning({ id: flights.id });
       const flight = await findFlight(ownerId, inserted!.id);
       return c.json(flight!, 201);
@@ -314,7 +315,7 @@ export function flightRoutes(db: Database) {
       }
       const updated = await db
         .update(flights)
-        .set(toRow(input))
+        .set(flightRow(input))
         .where(and(eq(flights.id, id), eq(flights.ownerId, ownerId)))
         .returning({ id: flights.id });
       if (updated.length === 0) {
