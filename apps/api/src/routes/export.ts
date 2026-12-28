@@ -6,6 +6,7 @@ import { createRouter, ErrorSchema, json } from '../http';
 import { CSV_COLUMNS, type CsvColumn } from '../logbook/columns';
 import { toCsv } from '../logbook/csv';
 import { RULESETS } from '../logbook/currency';
+import { utcDate } from '../logbook/dates';
 import { formatDuration } from '../logbook/duration';
 import { flightColumns, flightFilter, ListQuery } from './flights';
 
@@ -82,7 +83,7 @@ export function exportRoutes(db: Database, now: () => Date) {
       ...lines.map((line) => COLUMN_KEYS.map((column) => line[column])),
     ]);
 
-    const filename = `logbook-${utcParts(now()).date}.csv`;
+    const filename = `logbook-${utcDate(now())}.csv`;
     return c.body(csv, 200, {
       'content-type': 'text/csv; charset=utf-8',
       'content-disposition': `attachment; filename="${filename}"`,

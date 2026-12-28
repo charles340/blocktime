@@ -11,7 +11,7 @@
 // still be flown with a safety pilot. After them only an instrument
 // proficiency check restores currency.
 
-import { addDays } from './currency';
+import { addDays } from './dates';
 
 export const REQUIRED_APPROACHES = 6;
 export const REQUIRED_HOLDS = 1;

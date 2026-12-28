@@ -5,6 +5,7 @@ import { aircraft, flights, pilotFunction } from '../db/schema';
 import { createRouter, ErrorSchema, IdParam, json } from '../http';
 import { LocationCode } from '../locations';
 import { blockMinutes, MAX_BLOCK_MINUTES } from '../logbook/block-time';
+import { addDays, startOfDay } from '../logbook/dates';
 import { aircraftColumns, AircraftSchema } from './aircraft';
 
 export const FlightSchema = z
@@ -207,13 +208,6 @@ const unknownAircraft = {
   issues: [{ path: 'aircraftId', message: 'Unknown aircraft' }],
 };
 
-/** Start of the UTC day after the given YYYY-MM-DD date. */
-function dayAfter(date: string): Date {
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next;
-}
-
 /** Matches text anywhere in a column. % and _ in it are taken literally. */
 function contains(text: string) {
   return `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
@@ -230,8 +224,8 @@ export function flightFilter(
   const pattern = q ? contains(q) : undefined;
   return and(
     eq(flights.ownerId, ownerId),
-    from ? gte(flights.offBlock, new Date(`${from}T00:00:00Z`)) : undefined,
-    to ? lt(flights.offBlock, dayAfter(to)) : undefined,
+    from ? gte(flights.offBlock, startOfDay(from)) : undefined,
+    to ? lt(flights.offBlock, startOfDay(addDays(to, 1))) : undefined,
     aircraftId ? eq(flights.aircraftId, aircraftId) : undefined,
     pattern
       ? or(

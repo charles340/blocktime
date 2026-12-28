@@ -4,7 +4,6 @@ import type { Database } from '../db/client';
 import { aircraft, flights } from '../db/schema';
 import { createRouter, ErrorSchema, json } from '../http';
 import {
-  addDays,
   CURRENCY_GROUPS,
   currencyGroup,
   passengerCurrency,
@@ -14,6 +13,7 @@ import {
   type CurrencyGroup,
   type LandingEntry,
 } from '../logbook/currency';
+import { addDays, startOfDay, utcDate } from '../logbook/dates';
 import {
   instrumentCurrency,
   REQUIRED_APPROACHES,
@@ -93,8 +93,8 @@ export function currencyRoutes(db: Database, now: () => Date) {
   return createRouter().openapi(currency, async (c) => {
     const { rules } = c.req.valid('query');
     const ownerId = c.var.user.id;
-    const today = now().toISOString().slice(0, 10);
-    const windowStart = new Date(`${addDays(today, -WINDOW_DAYS)}T00:00:00Z`);
+    const today = utcDate(now());
+    const windowStart = startOfDay(addDays(today, -WINDOW_DAYS));
 
     // Every class ever flown is listed, so one with no recent landings still
     // appears, marked as lapsed.
@@ -125,7 +125,7 @@ export function currencyRoutes(db: Database, now: () => Date) {
     }
     for (const row of recent) {
       byGroup.get(currencyGroup(rules, row.class))?.push({
-        date: row.offBlock.toISOString().slice(0, 10),
+        date: utcDate(row.offBlock),
         landingsDay: row.landingsDay,
         landingsNight: row.landingsNight,
       });
@@ -158,7 +158,7 @@ export function currencyRoutes(db: Database, now: () => Date) {
         : {
             ...instrumentCurrency(
               instrumentFlights.map((row) => ({
-                date: row.offBlock.toISOString().slice(0, 10),
+                date: utcDate(row.offBlock),
                 approaches: row.approaches,
                 holds: row.holds,
               })),

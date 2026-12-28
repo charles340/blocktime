@@ -14,6 +14,7 @@
 // aircraft in 61.57(a) is not modelled.
 
 import type { Aircraft } from '../db/schema';
+import { addDays } from './dates';
 
 export const WINDOW_DAYS = 90;
 
@@ -81,12 +82,6 @@ export type PassengerCurrency = {
   day: CurrencyStatus;
   night: CurrencyStatus;
 };
-
-export function addDays(date: string, days: number): string {
-  const result = new Date(`${date}T00:00:00Z`);
-  result.setUTCDate(result.getUTCDate() + days);
-  return result.toISOString().slice(0, 10);
-}
 
 /**
  * A landing on day D counts for flights up to and including D + 90, so only

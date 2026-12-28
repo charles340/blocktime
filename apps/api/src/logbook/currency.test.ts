@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { addDays, currencyGroup, passengerCurrency } from './currency';
+import { currencyGroup, passengerCurrency } from './currency';
 
 const day = (date: string, landings = 1) => ({
   date,
@@ -11,13 +11,6 @@ const night = (date: string, landings = 1) => ({
   date,
   landingsDay: 0,
   landingsNight: landings,
-});
-
-describe('addDays', () => {
-  test('crosses month and year ends', () => {
-    expect(addDays('2026-12-05', 90)).toBe('2027-03-05');
-    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
-  });
 });
 
 describe('currencyGroup', () => {

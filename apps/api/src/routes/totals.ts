@@ -4,6 +4,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Database } from '../db/client';
 import { aircraft, flights } from '../db/schema';
 import { createRouter, json } from '../http';
+import { utcDate } from '../logbook/dates';
 
 const PeriodTotals = z
   .object({
@@ -131,7 +132,7 @@ export function totalsRoutes(db: Database, now: () => Date) {
         last90Days: await period(ownerId, ninetyDaysAgo),
         byType: byType.map(({ lastFlown, ...row }) => ({
           ...row,
-          lastFlown: lastFlown!.toISOString().slice(0, 10),
+          lastFlown: utcDate(lastFlown!),
         })),
       },
       200,
