@@ -1,25 +1,25 @@
-import { createAirportService, type AirportService } from './airports';
-import type { AuthConfig } from './auth/config';
-import { requireUser, sameOrigin } from './auth/middleware';
 import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
+import { createAirportService, type AirportService } from './airports';
+import type { AuthConfig } from './auth/config';
+import { requireUser, sameOrigin } from './auth/middleware';
 import type { Database } from './db/client';
 import { createRouter } from './http';
 import { requestLog } from './logging';
-import { rateLimit } from './rate-limit';
 import { openApiInfo } from './openapi';
 import type { Fetcher } from './outbound';
+import { rateLimit } from './rate-limit';
 import { accountRoutes } from './routes/account';
-import { authRoutes } from './routes/auth';
 import { aircraftRoutes } from './routes/aircraft';
+import { authRoutes } from './routes/auth';
 import { currencyRoutes } from './routes/currency';
 import { exportRoutes } from './routes/export';
 import { flightRoutes } from './routes/flights';
 import { healthRoutes } from './routes/health';
+import { importRoutes, MAX_IMPORT_BYTES } from './routes/import';
 import { nightRoutes } from './routes/night';
 import { sunRoutes } from './routes/sun';
-import { importRoutes, MAX_IMPORT_BYTES } from './routes/import';
 import { totalsRoutes } from './routes/totals';
 import { weatherRoutes } from './routes/weather';
 import { createWeatherService, type WeatherService } from './weather/service';
@@ -110,6 +110,8 @@ export function createApp({
   app.route('/api', currencyRoutes(db, now));
   app.route('/api', exportRoutes(db, now));
   app.route('/api', importRoutes(db));
+  app.route('/api', accountRoutes({ auth, db }));
+
   const outbound = rateLimit({
     limit: OUTBOUND_PER_MINUTE,
     windowMs: 60_000,
@@ -121,7 +123,6 @@ export function createApp({
   app.route('/api', weatherRoutes(weather));
   app.route('/api', nightRoutes(airports));
   app.route('/api', sunRoutes(airports, now));
-  app.route('/api', accountRoutes({ auth, db }));
 
   app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
   if (webDist) app.on(['GET', 'HEAD'], '*', serveWebApp(webDist));
