@@ -182,7 +182,8 @@ Things a host will want to know:
 
 - `apps/api`: the API, on Hono. Routes are in `src/routes`, logbook rules in
   `src/logbook`, sign-in in `src/auth`, and migrations in `drizzle`.
-- `apps/web`: the web app, on React and Vite. Its API types are generated
-  from `apps/api/openapi.json`.
+- `apps/web`: the web app, on React and Vite. Pages are in `src/pages` and
+  the parts they are built from in `src/components`. Its API types are
+  generated from `apps/api/openapi.json`.
 
 The API describes itself at `/api/openapi.json`.
