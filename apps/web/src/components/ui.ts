@@ -26,3 +26,7 @@ export const tableHead =
   'tracking-wide text-ink-faint uppercase';
 
 export const tableCell = 'border-b border-line-soft px-2.5 py-2 text-sm';
+
+export const numericCell = `${tableCell} text-right tabular-nums`;
+
+export const numericHead = `${tableHead} text-right`;
