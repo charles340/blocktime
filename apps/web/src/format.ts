@@ -154,3 +154,36 @@ export function formatWind(wind: Metar['wind']) {
 export function formatCeiling(ceilingFt: number | null) {
   return ceilingFt === null ? 'No ceiling' : `Ceiling ${ceilingFt} ft`;
 }
+
+const COVER_NAMES: Record<string, string> = {
+  FEW: 'Few',
+  SCT: 'Scattered',
+  BKN: 'Broken',
+  OVC: 'Overcast',
+  OVX: 'Sky obscured',
+  NSC: 'No significant cloud',
+  NCD: 'No cloud detected',
+  SKC: 'Sky clear',
+  CLR: 'Clear below 12,000 ft',
+  CAVOK: 'Cloud and visibility OK',
+};
+
+/** Day and time of a forecast boundary, as "12 Dec 09:00". */
+export function formatUtcDayTime(iso: string) {
+  const day = new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  return `${day} ${formatUtcTime(iso)}`;
+}
+
+export function formatClouds(clouds: Metar['clouds']) {
+  if (clouds.length === 0) return 'None reported';
+  return clouds
+    .map((layer) => {
+      const name = COVER_NAMES[layer.cover] ?? layer.cover;
+      return layer.baseFt === null ? name : `${name} ${layer.baseFt} ft`;
+    })
+    .join(', ');
+}
